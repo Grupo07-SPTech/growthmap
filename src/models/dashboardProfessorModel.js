@@ -52,7 +52,9 @@ function buscarHistoricoDesempenho(coMunicipio) {
 
 function buscarProgressoPlanejamento(idUnidade, idUsuario, ano, semestre) {
     var filtroEventoUsuario = idUsuario ? `WHERE fk_usuario = ${idUsuario}` : "";
-    var filtroMetaUnidade = idUnidade ? `WHERE id_unidade = ${idUnidade} AND ano = ${ano} AND semestre = ${semestre}` : `WHERE ano = ${ano} AND semestre = ${semestre}`;
+    var filtroMetaUnidade = idUnidade
+        ? `WHERE id_unidade = ${idUnidade} AND ano = ${ano} AND semestre = ${semestre}`
+        : `WHERE ano = ${ano} AND semestre = ${semestre}`;
 
     var instrucaoSql = `
         SELECT 
@@ -63,8 +65,28 @@ function buscarProgressoPlanejamento(idUnidade, idUsuario, ano, semestre) {
     return database.executar(instrucaoSql);
 }
 
+function buscarRestricaoUsuario(idUsuario) {
+    var instrucaoSql = `
+        SELECT
+            u.id AS id_usuario,
+            c.nome AS cargo,
+            un.id AS id_unidade,
+            un.nome AS nome_unidade,
+            m.co_municipio,
+            m.nome_municipio,
+            m.uf
+        FROM usuario u
+        JOIN cargo c ON c.id_cargo = u.fk_cargo
+        JOIN unidade un ON un.id = u.id_unidade
+        JOIN municipio m ON m.co_municipio = un.co_municipio
+        WHERE u.id = ${idUsuario};
+    `;
+    return database.executar(instrucaoSql);
+}
+
 module.exports = {
     listarMunicipiosPorUf,
     buscarHistoricoDesempenho,
-    buscarProgressoPlanejamento
+    buscarProgressoPlanejamento,
+    buscarRestricaoUsuario
 };
