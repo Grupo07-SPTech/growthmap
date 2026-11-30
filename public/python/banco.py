@@ -75,20 +75,11 @@ def buscar_usuario(id_usuario):
 
 def buscar_escopo_usuario(id_usuario):
     usuario = buscar_usuario(id_usuario)
+
     if not usuario:
-        raise PermissionError("Usuário não encontrado ou sem unidade vinculada.")
+        raise PermissionError("Usuário não encontrado.")
 
-    cargo = usuario["cargo"].strip().casefold()
-    if cargo == "diretor geral":
-        escopo = "empresa"
-    elif cargo == "coordenador":
-        escopo = "unidade"
-    elif cargo == "professor":
-        escopo = "individual"
-    else:
-        raise PermissionError("Cargo sem permissão para gerar relatórios.")
-
-    return {"usuario": usuario, "escopo": escopo}
+    return {"usuario": usuario, "escopo": None}
 
 
 def buscar_historico(co_municipio, limite=5):
@@ -116,24 +107,30 @@ def buscar_historico(co_municipio, limite=5):
 
 
 def buscar_unidades_empresa(id_empresa):
-    return consultar("""
+    return consultar(
+        """
         SELECT un.id, un.nome, un.co_municipio,
                m.nome_municipio, m.uf
         FROM unidade un
         JOIN municipio m ON m.co_municipio = un.co_municipio
         WHERE un.id_empresa = %s
         ORDER BY un.nome
-    """, (id_empresa,))
+    """,
+        (id_empresa,),
+    )
 
 
 def validar_unidade_empresa(id_unidade, id_empresa):
-    linhas = consultar("""
+    linhas = consultar(
+        """
         SELECT un.id, un.nome, un.id_empresa, un.co_municipio,
                m.nome_municipio, m.uf
         FROM unidade un
         JOIN municipio m ON m.co_municipio = un.co_municipio
         WHERE un.id = %s AND un.id_empresa = %s
-    """, (id_unidade, id_empresa))
+    """,
+        (id_unidade, id_empresa),
+    )
     if not linhas:
         raise PermissionError("Unidade inexistente ou fora da empresa do diretor.")
     return linhas[0]
@@ -142,20 +139,24 @@ def validar_unidade_empresa(id_unidade, id_empresa):
 def buscar_eventos_unidade(id_unidade, ano=None):
     if ano is None:
         ano = date.today().year
-    return consultar("""
+    return consultar(
+        """
         SELECT ev.id, ev.tipo, ev.nome, ev.area, ev.data, ev.rotulo,
                ev.feita, u.id AS id_usuario, u.nome AS professor
         FROM evento ev
         JOIN usuario u ON u.id = ev.fk_usuario
         WHERE u.id_unidade = %s AND YEAR(ev.data) = %s
         ORDER BY ev.data DESC, ev.id DESC
-    """, (id_unidade, ano))
+    """,
+        (id_unidade, ano),
+    )
 
 
 def buscar_eventos_empresa(id_empresa, ano=None):
     if ano is None:
         ano = date.today().year
-    return consultar("""
+    return consultar(
+        """
         SELECT ev.id, ev.tipo, ev.nome, ev.area, ev.data, ev.rotulo,
                ev.feita, u.id AS id_usuario, u.nome AS professor,
                un.id AS id_unidade, un.nome AS nome_unidade
@@ -164,53 +165,68 @@ def buscar_eventos_empresa(id_empresa, ano=None):
         JOIN unidade un ON un.id = u.id_unidade
         WHERE un.id_empresa = %s AND YEAR(ev.data) = %s
         ORDER BY ev.data DESC, ev.id DESC
-    """, (id_empresa, ano))
+    """,
+        (id_empresa, ano),
+    )
 
 
 def buscar_usuarios_unidade(id_unidade):
-    return consultar("""
+    return consultar(
+        """
         SELECT u.id, u.nome, c.nome AS cargo
         FROM usuario u
         JOIN cargo c ON c.id_cargo = u.fk_cargo
         WHERE u.id_unidade = %s
         ORDER BY c.nome, u.nome
-    """, (id_unidade,))
+    """,
+        (id_unidade,),
+    )
 
 
 def buscar_planejamento_unidade(id_unidade, ano=None, semestre=None):
     hoje = date.today()
     ano = ano or hoje.year
     semestre = semestre or (1 if hoje.month <= 6 else 2)
-    metas = consultar("""
+    metas = consultar(
+        """
         SELECT meta_eventos FROM meta_planejamento
         WHERE id_unidade = %s AND ano = %s AND semestre = %s
         LIMIT 1
-    """, (id_unidade, ano, semestre))
+    """,
+        (id_unidade, ano, semestre),
+    )
     meta = int(metas[0]["meta_eventos"]) if metas else 10
-    eventos = consultar("""
+    eventos = consultar(
+        """
         SELECT COUNT(*) AS total
         FROM evento ev JOIN usuario u ON u.id = ev.fk_usuario
         WHERE u.id_unidade = %s AND YEAR(ev.data) = %s
           AND CASE WHEN MONTH(ev.data) <= 6 THEN 1 ELSE 2 END = %s
-    """, (id_unidade, ano, semestre))
+    """,
+        (id_unidade, ano, semestre),
+    )
     return {
         "cadastrados": int(eventos[0]["total"]),
-        "meta": meta, "ano": ano, "semestre": semestre
+        "meta": meta,
+        "ano": ano,
+        "semestre": semestre,
     }
 
 
 def buscar_planejamento_empresa(id_empresa, ano=None, semestre=None):
     unidades = buscar_unidades_empresa(id_empresa)
     return [
-        {"unidade": un["nome"],
-         **buscar_planejamento_unidade(un["id"], ano, semestre)}
+        {"unidade": un["nome"], **buscar_planejamento_unidade(un["id"], ano, semestre)}
         for un in unidades
     ]
 
 
 if __name__ == "__main__":
     import sys
+
     uid = int(sys.argv[1]) if len(sys.argv) > 1 else 1
     escopo = buscar_escopo_usuario(uid)
     print("ESCOPO:", escopo)
-    print("UNIDADES DA EMPRESA:", buscar_unidades_empresa(escopo["usuario"]["id_empresa"]))
+    print(
+        "UNIDADES DA EMPRESA:", buscar_unidades_empresa(escopo["usuario"]["id_empresa"])
+    )

@@ -16,9 +16,11 @@
         rel="stylesheet">
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 </head>
 
 <body>
+    <script src="/js/relatorios.js"></script>
 
     <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
         <i class="fi fi-rr-menu-burger"></i>
@@ -75,7 +77,8 @@
 
         <!-- Botão de download de relatório (sem função por enquanto) -->
         <div class="barra-relatorio">
-            <button class="btn-relatorio" id="btn-baixar-relatorio" type="button">
+            <button class="btn-relatorio" id="btn-baixar-relatorio" type="button"
+                onclick="baixarRelatorio('professor')">
                 <i class="fi fi-rr-download"></i> Baixar relatório
             </button>
         </div>
@@ -217,14 +220,13 @@
 
             <div class="chart-card progress-card">
 
-                <span class="info-tip" tabindex="0"
-                    data-tip="Eventos cadastrados em relação à meta do período.">?</span>
+                <span class="info-tip" tabindex="0" data-tip="Eventos cadastrados em relação à meta do mês.">?</span>
 
                 <div class="chart-header">
 
                     <h3>Progresso do Planejamento</h3>
 
-                    <p>Eventos cadastrados em relação à meta do período</p>
+                    <p>Eventos cadastrados em relação à meta do mês</p>
 
                 </div>
 
@@ -736,7 +738,6 @@
             atualizarDiagnostico(areaKey, competenciasRedacao);
             atualizarHistorico(configArea.nome, labelsAnos, serieMunicipio, serieEstado);
         }
-
 
         document.getElementById("select-estado").addEventListener("change", carregarMunicipios);
         document.getElementById("select-municipio").addEventListener("change", atualizarDashboard);

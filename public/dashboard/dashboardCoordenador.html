@@ -16,6 +16,7 @@
 </head>
 
 <body>
+    <script src="/js/relatorios.js"></script>
 
     <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
         <i class="fi fi-rr-menu-burger"></i>
@@ -51,21 +52,24 @@
 
         <!-- Botão de download de relatório (sem função por enquanto) -->
         <div class="barra-relatorio">
-            <button class="btn-relatorio" id="btn-baixar-relatorio" type="button">
+            <button class="btn-relatorio" onclick="baixarRelatorio('coordenador')" id="btn-baixar-relatorio"
+                type="button">
                 <i class="fi fi-rr-download"></i> Baixar relatório
             </button>
         </div>
 
-        <!-- Saudação + botão de seleção de unidade -->
         <div class="upper">
             <div class="text_upper">
                 <div class="upper-title">Olá, coordenador!</div>
-                <div class="upper-subtitle">Acompanhe a evolução do ENEM no município da sua unidade.</div>
+                <div class="upper-subtitle">
+                    Acompanhe a evolução do ENEM no município da sua unidade.
+                </div>
             </div>
-            <button class="card_upper" id="btn-trocar-unidade" title="Clique para trocar de unidade">
+
+            <div class="card_upper">
                 <i class="fi fi-rr-home" style="margin-right:6px;font-size:13px;"></i>
                 <span id="badge-unidade">Carregando...</span>
-            </button>
+            </div>
         </div>
 
         <!-- ── KPIs ─────────────────────────────────────────────────── -->
@@ -130,23 +134,6 @@
                 <button class="kpi-meta-btn" id="btn-abrir-meta">✏️ Definir meta</button>
             </div>
 
-        </div>
-
-        <!-- ── Modal: selecionar unidade ────────────────────────────── -->
-        <div class="meta-overlay" id="modal-unidade-overlay">
-            <div class="meta-modal" style="width:360px;">
-                <h3>Selecionar Unidade</h3>
-                <p>Escolha a unidade que deseja visualizar.</p>
-                <select id="select-unidade" style="
-                width:100%; padding:10px 14px; border:1px solid #d9b8c2;
-                border-radius:8px; font-family:Poppins,sans-serif;
-                font-size:14px; color:#333; outline:none; box-sizing:border-box;">
-                </select>
-                <div class="meta-modal-actions">
-                    <button class="meta-btn-cancelar" id="btn-cancelar-unidade">Cancelar</button>
-                    <button class="meta-btn-salvar" id="btn-confirmar-unidade">Confirmar</button>
-                </div>
-            </div>
         </div>
 
         <!-- ── Modal: definir meta ──────────────────────────────────── -->
@@ -247,7 +234,7 @@
             var metaAtual = 10;
             var registrosAtuais = 0;
             var unidadeAtual = null;
-            var todasUnidades = [];
+
             var professoresCache = [];
 
             /* ── Meta persiste no localStorage por unidade ───────────────── */
@@ -475,38 +462,6 @@
                 }).join('');
             }
 
-            /* ── Modal de unidades ───────────────────────────────────────── */
-            function preencherSelectUnidades(unidades, idSelecionado) {
-                var select = $('select-unidade');
-                if (!select) return;
-                select.innerHTML = '';
-                (unidades || []).forEach(function (u) {
-                    var opt = document.createElement('option');
-                    opt.value = u.id;
-                    opt.textContent = u.nome + ' — ' + u.nome_municipio + '/' + u.uf;
-                    select.appendChild(opt);
-                });
-                if (idSelecionado) select.value = String(idSelecionado);
-            }
-
-            $('btn-trocar-unidade') && $('btn-trocar-unidade').addEventListener('click', function () {
-                preencherSelectUnidades(todasUnidades, unidadeAtual ? unidadeAtual.id : null);
-                abrirModal('modal-unidade-overlay');
-            });
-            $('btn-cancelar-unidade') && $('btn-cancelar-unidade').addEventListener('click', function () {
-                fecharModal('modal-unidade-overlay');
-            });
-            $('btn-confirmar-unidade') && $('btn-confirmar-unidade').addEventListener('click', function () {
-                var select = $('select-unidade');
-                var id = select ? Number(select.value) : 0;
-                if (!id) return;
-                fecharModal('modal-unidade-overlay');
-                carregarDashboard(id);
-            });
-            $('modal-unidade-overlay') && $('modal-unidade-overlay').addEventListener('click', function (e) {
-                if (e.target === this) fecharModal('modal-unidade-overlay');
-            });
-
             /* ── Modal de meta ───────────────────────────────────────────── */
             $('btn-abrir-meta') && $('btn-abrir-meta').addEventListener('click', function () {
                 var inp = $('meta-input'); if (inp) inp.value = metaAtual;
@@ -529,8 +484,8 @@
             });
 
             /* ── Carregamento da API ──────────────────────────────────────── */
-            async function carregarDashboard(idUnidadeSelecionada) {
-                var idUnidade = idUnidadeSelecionada || Number(sessionStorage.getItem('ID_UNIDADE'));
+            async function carregarDashboard() {
+                var idUnidade = Number(sessionStorage.getItem('ID_UNIDADE'));
                 var idUsuario = Number(sessionStorage.getItem('ID_USUARIO'));
 
                 if (!idUnidade || !idUsuario) {
@@ -546,17 +501,15 @@
                     }
                     var d = await res.json();
 
+                    console.log("UNIDADE:", d.unidade);
+                    console.log("VARIAÇÃO MÉDIA:", d.variacaoMedia);
+                    console.log("HISTÓRICO:", d.historico);
+
                     /* badge de unidade */
                     unidadeAtual = d.unidade || null;
                     if (unidadeAtual) {
                         setText('badge-unidade',
                             unidadeAtual.nome + ' — ' + unidadeAtual.nome_municipio + '/' + unidadeAtual.uf);
-                    }
-
-                    /* lista de unidades para o modal */
-                    if (unidadeAtual && unidadeAtual.id_empresa && !todasUnidades.length) {
-                        var resUn = await fetch('/dashboardCoordenador/unidades/' + unidadeAtual.id_empresa);
-                        if (resUn.ok) todasUnidades = await resUn.json();
                     }
 
                     /* KPI 1 */

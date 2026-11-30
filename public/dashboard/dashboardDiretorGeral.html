@@ -16,6 +16,8 @@
 </head>
 
 <body>
+    <script src="/js/relatorios.js"></script>
+
     <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
         <i class="fi fi-rr-menu-burger"></i>
     </button>
@@ -47,7 +49,8 @@
     <main class="conteudo diretor-dashboard">
         <!-- Botão de download de relatório (sem função por enquanto) -->
         <div class="barra-relatorio">
-            <button class="btn-relatorio" id="btn-baixar-relatorio" type="button">
+            <button class="btn-relatorio" onclick="baixarRelatorio('diretor_geral')" id="btn-baixar-relatorio"
+                type="button">
                 <i class="fi fi-rr-download"></i> Baixar relatório
             </button>
         </div>
