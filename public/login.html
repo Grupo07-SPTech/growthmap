@@ -93,6 +93,7 @@
                if (resposta.ok) {
                   resposta.json().then(function (empresa) {
                      sessionStorage.clear();
+                     sessionStorage.ID_USUARIO = usuario.idUsuario;
                      sessionStorage.ID_EMPRESA = empresa.id;
                      sessionStorage.NOME_EMPRESA = empresa.nome;
                      sessionStorage.EMAIL_EMPRESA = empresa.email;

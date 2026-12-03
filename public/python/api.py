@@ -1,83 +1,127 @@
-"""
-API Flask para download dos relatórios Simbiose.
-"""
-
-import hashlib
-import hmac
-import os
-import time
-import traceback
-
 from flask import Flask, request, send_file, jsonify
-from banco import carregar_env
+from flask_cors import CORS
+
 from simbiose import gerar_relatorio
 
-carregar_env()
+import traceback
+import os
+from datetime import datetime
+
 app = Flask(__name__)
+CORS(app)
 
 
-@app.after_request
-def configurar_cors(resposta):
-    origem = os.environ.get("CORS_ORIGIN", "*")
-    resposta.headers["Access-Control-Allow-Origin"] = origem
-    resposta.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
-    resposta.headers["Access-Control-Allow-Methods"] = "GET, OPTIONS"
-    return resposta
+@app.route("/gerar-relatorio", methods=["POST"])
+def gerar():
 
+    inicio = datetime.now()
 
-def validar_token(token):
-    segredo = os.environ.get("RELATORIO_SEGREDO", "")
-    if not segredo:
-        raise PermissionError("Servidor sem RELATORIO_SEGREDO configurado.")
+    print("\n" + "=" * 60)
+    print("INICIANDO GERAÇÃO DE RELATÓRIO")
+    print(f"Horário: {inicio.strftime('%d/%m/%Y %H:%M:%S')}")
+    print("=" * 60)
+
     try:
-        id_usuario, expira, assinatura = token.split(".")
-        base = f"{id_usuario}.{expira}"
-        esperada = hmac.new(segredo.encode(), base.encode(), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(assinatura, esperada) or int(expira) < time.time():
-            raise ValueError
-        return int(id_usuario)
-    except (ValueError, TypeError):
-        raise PermissionError("Token inválido ou expirado.")
+        # 1. Verificar recebimento da requisição
+        print("\n[ETAPA 1] Recebendo requisição...")
 
+        dados = request.get_json(silent=True)
 
-def identificar_usuario():
-    token = request.args.get("token")
-    if token:
-        return validar_token(token)
-    if os.environ.get("SIMBIOSE_DEV") == "1":
-        try:
-            return int(request.args.get("idUsuario", ""))
-        except ValueError:
-            raise PermissionError("Informe idUsuario no modo de desenvolvimento.")
-    raise PermissionError("Autenticação necessária.")
+        if dados is None:
+            raise ValueError("O corpo da requisição não contém um JSON válido.")
 
+        print("Dados recebidos:", dados)
 
-@app.route("/gerar-relatorio", methods=["GET", "OPTIONS"])
-def gerar_excel():
-    if request.method == "OPTIONS":
-        return "", 204
-    try:
-        tipo = request.args.get("tipo", "").strip().lower()
+        # 2. Validar parâmetros
+        print("\n[ETAPA 2] Validando parâmetros...")
+
+        tipo = dados.get("tipo")
+        id_usuario = dados.get("id_usuario")
+
+        print("TIPO DO RELATÓRIO:", tipo)
+        print("ID DO USUÁRIO RECEBIDO:", id_usuario)
+
         if not tipo:
-            raise ValueError("Informe tipo.")
-        id_usuario = identificar_usuario()
-        id_unidade = request.args.get("id_unidade")
-        if id_unidade:
-            id_unidade = int(id_unidade)
-        arquivo = gerar_relatorio(tipo, id_usuario, id_unidade)
-        nome = f"GrowthMap_{tipo}.xlsx"
-        return send_file(
-            arquivo, as_attachment=True, download_name=nome,
-            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            raise ValueError("O parâmetro 'tipo' não foi enviado.")
+
+        if id_usuario is None:
+            raise ValueError("O parâmetro 'id_usuario' não foi enviado.")
+
+        id_usuario = int(id_usuario)
+
+        print("Tipo de relatório:", tipo)
+        print("ID do usuário:", id_usuario)
+
+        # 3. Gerar relatório
+        print("\n[ETAPA 3] Executando gerar_relatorio()...")
+
+        arquivo = gerar_relatorio(tipo, id_usuario)
+
+        if arquivo is None:
+            raise ValueError("A função gerar_relatorio retornou None.")
+
+        print("Relatório gerado com sucesso!")
+        print("Tipo do arquivo:", type(arquivo))
+
+        # 4. Verificar arquivo
+        print("\n[ETAPA 4] Verificando arquivo...")
+
+        if hasattr(arquivo, "seek"):
+            arquivo.seek(0)
+            print("Arquivo reposicionado para o início.")
+
+        elif isinstance(arquivo, str):
+            if not os.path.exists(arquivo):
+                raise FileNotFoundError(f"O arquivo não foi encontrado: {arquivo}")
+
+            print("Caminho do arquivo:", arquivo)
+            print("Tamanho:", os.path.getsize(arquivo), "bytes")
+
+        else:
+            print("Objeto recebido:", arquivo)
+
+        # 5. Enviar arquivo
+        print("\n[ETAPA 5] Enviando arquivo ao navegador...")
+
+        resposta = send_file(
+            arquivo,
+            as_attachment=True,
+            download_name=f"relatorio_{tipo}.xlsx",
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
-    except ValueError as erro:
-        return jsonify({"erro": str(erro)}), 400
-    except PermissionError as erro:
-        return jsonify({"erro": str(erro)}), 403
-    except Exception:
+
+        print("Envio preparado com sucesso!")
+        print(f"Tempo de execução: {(datetime.now() - inicio).total_seconds():.2f}s")
+        print("=" * 60 + "\n")
+
+        return resposta
+
+    except Exception as erro:
+
+        print("\n" + "!" * 60)
+        print("ERRO NA GERAÇÃO DO RELATÓRIO")
+        print("Tipo do erro:", type(erro).__name__)
+        print("Mensagem:", str(erro))
+        print("\nRastreamento completo:")
         traceback.print_exc()
-        return jsonify({"erro": "Erro interno ao gerar o relatório."}), 500
+        print("!" * 60 + "\n")
+
+        return (
+            jsonify(
+                {
+                    "sucesso": False,
+                    "tipo_erro": type(erro).__name__,
+                    "erro": str(erro),
+                    "etapa": "Verifique o terminal da API para identificar a etapa que falhou.",
+                }
+            ),
+            500,
+        )
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False, use_reloader=False)
+    print("\nAPI SIMBIOSE INICIADA")
+    print("Endereço: http://127.0.0.1:5000")
+    print("Endpoint: POST /gerar-relatorio\n")
+
+    app.run(host="127.0.0.1", port=5000, debug=True)

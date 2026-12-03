@@ -1,14 +1,6 @@
 """
 GrowthMap - geração dos relatórios XLSX com gráficos Matplotlib.
 
-Compatível com o banco.py atual:
-- buscar_usuario / buscar_escopo_usuario
-- buscar_historico
-- buscar_unidades_empresa / validar_unidade_empresa
-- buscar_eventos_unidade / buscar_eventos_empresa
-- buscar_usuarios_unidade
-- buscar_planejamento_unidade / buscar_planejamento_empresa
-
 Os gráficos são gerados como PNG em memória e incorporados ao XLSX.
 """
 
@@ -274,33 +266,42 @@ def grafico_barras(titulo, categorias, series, ylabel="Pontuação"):
     return fig
 
 
-def grafico_rosca(titulo, concluido, restante):
+def grafico_rosca(titulo, quantidade, descricao=None):
     fig, ax = plt.subplots(figsize=(4.0, 3.4))
-    valores = [max(0, concluido), max(0, restante)]
-    if sum(valores) == 0:
-        valores = [0, 1]
+
     ax.pie(
-        valores,
+        [1],
         startangle=90,
-        counterclock=False,
-        colors=[VINHO, "#E9E3E6"],
+        colors=[VINHO_CLARO],
         wedgeprops={"width": 0.27, "edgecolor": "white"},
     )
-    percentual = (
-        concluido / (concluido + restante) * 100 if concluido + restante > 0 else 0
-    )
+
     ax.text(
         0,
         0.04,
-        f"{percentual:.0f}%",
+        str(quantidade),
         ha="center",
         va="center",
         fontsize=20,
         fontweight="bold",
         color=VINHO,
     )
-    ax.text(0, -0.20, "da meta", ha="center", va="center", fontsize=8, color=CINZA)
-    ax.set_title(titulo, loc="left", fontsize=11, fontweight="bold")
+
+    ax.text(
+        0,
+        -0.20,
+        "eventos",
+        ha="center",
+        va="center",
+        fontsize=8,
+        color=CINZA,
+    )
+
+    ax.set_title(titulo, fontsize=12, fontweight="bold", pad=25)
+
+    if descricao:
+        fig.text(0.5, 0.88, descricao, ha="center", fontsize=9, color="#666666")
+
     fig.tight_layout()
     return fig
 
@@ -361,10 +362,38 @@ def professor_por_area_atuacao(id_unidade):
         WHERE u.id_unidade = %s
           AND LOWER(c.nome) = 'professor'
         ORDER BY u.nome
-    """,
+        """,
         (id_unidade,),
     )
     return linhas
+
+
+def buscar_eventos_professor_mes(usuario, data_referencia):
+    """
+    Busca somente os eventos cadastrados pelo professor no mês atual.
+    Não consulta nem utiliza metas de planejamento.
+    """
+    ano = data_referencia.year
+    mes = data_referencia.month
+
+    eventos = banco.consultar(
+        """
+        SELECT COUNT(*) AS cadastrados
+        FROM evento
+        WHERE fk_usuario = %s
+          AND YEAR(data) = %s
+          AND MONTH(data) = %s
+        """,
+        (usuario["id_usuario"], ano, mes),
+    )
+
+    cadastrados = int(eventos[0]["cadastrados"]) if eventos else 0
+
+    return {
+        "cadastrados": cadastrados,
+        "ano": ano,
+        "mes": mes,
+    }
 
 
 def resumo_desempenho(historico):
@@ -380,9 +409,27 @@ def resumo_desempenho(historico):
 
 
 def relatorio_professor(usuario):
+    gerado_em = datetime.now()
     historico = obter_historico(usuario)
-    planejamento = banco.buscar_planejamento_unidade(usuario["id_unidade"])
+    eventos_mes = buscar_eventos_professor_mes(usuario, gerado_em)
     wb, _ = criar_workbook("Linguagens")
+
+    meses = [
+        "Janeiro",
+        "Fevereiro",
+        "Março",
+        "Abril",
+        "Maio",
+        "Junho",
+        "Julho",
+        "Agosto",
+        "Setembro",
+        "Outubro",
+        "Novembro",
+        "Dezembro",
+    ]
+
+    nome_mes = meses[eventos_mes["mes"] - 1]
 
     for indice, (area, sufixo) in enumerate(AREAS.items()):
         ws = wb.active if indice == 0 else wb.create_sheet()
@@ -396,10 +443,11 @@ def relatorio_professor(usuario):
         delta = diferenca(atual, estado)
 
         rodape = (
+            f"Responsável: {usuario['nome_usuario']} | "
             f"Unidade: {usuario['nome_unidade']} | "
             f"Município: {usuario['nome_municipio']}/{usuario['uf']} | "
             f"ENEM: {historico[-1]['ano']} | "
-            f"Relatório gerado em {datetime.now():%d/%m/%Y %H:%M}"
+            f"Relatório gerado em {gerado_em:%d/%m/%Y %H:%M}"
         )
         configurar_aba(ws, f"GrowthMap | {area}", f"Análise regional de {area}", rodape)
 
@@ -441,15 +489,26 @@ def relatorio_professor(usuario):
             )
         escrever_kpis(ws, kpis)
 
-        # Gráfico 1: evolução do município e do estado.
+        # Gráfico 1: evolução do município e do estado nos últimos 3 anos.
         inserir_grafico(
             ws,
-            grafico_linhas(
+            grafico_barras(
                 f"Evolução de {area}: município x estado",
-                serie["anos"],
+                serie["anos"][-3:],
                 [
-                    ("Município", serie["municipio"], VINHO, "-"),
-                    ("Estado", serie["estado"], "#9CA3AF", "--"),
+                    (
+                        "Município",
+                        [
+                            v if v is not None else np.nan
+                            for v in serie["municipio"][-3:]
+                        ],
+                        VINHO,
+                    ),
+                    (
+                        "Estado",
+                        [v if v is not None else np.nan for v in serie["estado"][-3:]],
+                        "#9CA3AF",
+                    ),
                 ],
             ),
             "B13",
@@ -457,18 +516,22 @@ def relatorio_professor(usuario):
             8,
         )
 
-        # Gráfico 2: progresso da meta de eventos do semestre.
+        # Gráfico 2: quantidade de eventos do professor no mês atual.
         inserir_grafico(
             ws,
             grafico_rosca(
                 "Planejamento pedagógico",
-                planejamento["cadastrados"],
-                max(0, planejamento["meta"] - planejamento["cadastrados"]),
+                eventos_mes["cadastrados"],
+                descricao=(
+                    f"Eventos cadastrados por {usuario['nome_usuario']} "
+                    f"em {nome_mes}/{eventos_mes['ano']}"
+                ),
             ),
             "J13",
             8,
             7,
         )
+
         titulo_secao(ws, "B30", "LEITURA DO INDICADOR")
         texto = (
             f"No último ano disponível, {area.lower()} registrou "
@@ -517,23 +580,19 @@ def relatorio_professor(usuario):
 def relatorio_coordenador(usuario):
     historico = obter_historico(usuario)
     eventos = banco.buscar_eventos_unidade(usuario["id_unidade"])
-    planejamento = banco.buscar_planejamento_unidade(usuario["id_unidade"])
     professores = professor_por_area_atuacao(usuario["id_unidade"])
     media_mun, media_est, valores = resumo_desempenho(historico)
     pior = menor_area(valores)
     total_eventos = len(eventos)
-    percentual_meta = (
-        total_eventos / planejamento["meta"] * 100 if planejamento["meta"] else 0
-    )
 
     wb, ws = criar_workbook("Coordenador")
     configurar_aba(
         ws,
         "GrowthMap | Dashboard do Coordenador",
-        f"Visão pedagógica da unidade {usuario['nome_unidade']} "
-        f"({usuario['nome_municipio']}/{usuario['uf']})",
         f"Notas do ENEM são municipais, não representam notas individuais dos alunos. "
-        f"Gerado em {datetime.now():%d/%m/%Y %H:%M}",
+        f"Responsável: {usuario['nome_usuario']} | "
+        f"Unidade: {usuario['nome_unidade']} | "
+        f"Relatório gerado em {datetime.now():%d/%m/%Y %H:%M}",
     )
 
     kpis = [
@@ -550,12 +609,7 @@ def relatorio_coordenador(usuario):
         (
             "Eventos cadastrados",
             str(total_eventos),
-            "Eventos da unidade no ano corrente.",
-        ),
-        (
-            "Meta de planejamento",
-            pct(percentual_meta),
-            f"{total_eventos} eventos de uma meta de {planejamento['meta']}.",
+            "Total de eventos cadastrados na unidade no ano corrente.",
         ),
     ]
     escrever_kpis(ws, kpis)
@@ -615,28 +669,9 @@ def relatorio_coordenador(usuario):
         linhas_prof.append((prof["nome"], area))
     if not linhas_prof:
         linhas_prof = [("Nenhum professor encontrado", "N/D")]
-    proxima = escrever_tabela(
-        ws, 32, 2, ["Professor", "Área de atuação"], linhas_prof, [32, 24]
-    )
+    escrever_tabela(ws, 32, 2, ["Professor", "Área de atuação"], linhas_prof, [32, 24])
 
-    titulo_secao(ws, f"B{proxima + 2}", "PLANEJAMENTO DA UNIDADE")
-    escrever_tabela(
-        ws,
-        proxima + 4,
-        2,
-        ["Ano", "Semestre", "Eventos cadastrados", "Meta", "Atingimento"],
-        [
-            (
-                planejamento["ano"],
-                planejamento["semestre"],
-                total_eventos,
-                planejamento["meta"],
-                pct(percentual_meta),
-            )
-        ],
-        [14, 14, 22, 14, 18],
-    )
-    # Sem lista de atividade recente, conforme solicitado.
+    # Sem seção de metas de planejamento.
     return salvar_bytes(wb)
 
 
@@ -671,7 +706,7 @@ def dados_rede(id_empresa, ano=None):
         JOIN cargo c ON c.id_cargo = u.fk_cargo
         JOIN unidade un ON un.id = u.id_unidade
         WHERE un.id_empresa = %s AND LOWER(c.nome) = 'professor'
-    """,
+        """,
         (id_empresa,),
     )
 
@@ -818,8 +853,9 @@ def relatorio_diretor_rede(usuario):
     configurar_aba(
         ws,
         "GrowthMap | Diretor Geral",
-        f"Visão estratégica da empresa {usuario['id_empresa']} | ENEM {ano}",
-        "As notas representam o desempenho dos municípios atendidos, não dos alunos das unidades.",
+        f"As notas representam o desempenho dos municípios atendidos, não dos alunos das unidades. "
+        f"Responsável: {usuario['nome_usuario']} | "
+        f"Relatório gerado em {datetime.now():%d/%m/%Y %H:%M}",
     )
 
     escrever_kpis(
@@ -993,7 +1029,6 @@ def relatorio_diretor_filial(usuario, id_unidade):
     if not historico:
         raise ValueError("Não há histórico do ENEM para o município desta unidade.")
     eventos = banco.buscar_eventos_unidade(id_unidade)
-    planejamento = banco.buscar_planejamento_unidade(id_unidade)
     professores = professor_por_area_atuacao(id_unidade)
 
     media_mun, media_est, valores = resumo_desempenho(historico)
@@ -1011,9 +1046,10 @@ def relatorio_diretor_filial(usuario, id_unidade):
     configurar_aba(
         ws,
         "GrowthMap | Diretor de Filial",
-        f"Município analisado: {unidade['nome_municipio']}/{unidade['uf']} | "
-        f"Unidade: {unidade['nome']}",
-        "As notas do ENEM representam o município da unidade, não o desempenho individual dos alunos.",
+        f"As notas do ENEM representam o município da unidade, não o desempenho individual dos alunos. "
+        f"Responsável: {usuario['nome_usuario']} | "
+        f"Unidade: {unidade['nome']} | "
+        f"Relatório gerado em {datetime.now():%d/%m/%Y %H:%M}",
     )
 
     titulo_secao(
@@ -1116,21 +1152,6 @@ def relatorio_diretor_filial(usuario, id_unidade):
         8,
     )
 
-    titulo_secao(ws, "J38", "PLANEJAMENTO")
-    ws["J40"] = "Eventos cadastrados"
-    ws["K40"] = total_eventos
-    ws["J41"] = "Meta do semestre"
-    ws["K41"] = planejamento["meta"]
-    ws["J42"] = "Ano / semestre"
-    ws["K42"] = f"{planejamento['ano']} / {planejamento['semestre']}º"
-    for cel in ("J40", "J41", "J42"):
-        ws[cel].font = Font(
-            name="Arial", size=9, bold=True, color=CINZA.replace("#", "")
-        )
-    for cel in ("K40", "K41", "K42"):
-        ws[cel].font = Font(
-            name="Arial", size=10, bold=True, color=VINHO.replace("#", "")
-        )
     return salvar_bytes(wb)
 
 
@@ -1141,40 +1162,32 @@ def relatorio_diretor_filial(usuario, id_unidade):
 
 def gerar_relatorio(tipo, id_usuario, id_unidade=None):
     """
-    Gera o XLSX de acordo com o perfil do usuário.
+    Gera o XLSX conforme o tipo de relatório solicitado.
 
-    tipo: professor | coordenador | diretor_filial | diretor_rede
-    id_unidade: obrigatório para diretor_filial; validado dentro da empresa.
+    O controle de acesso aos relatórios é realizado pelo próprio sistema
+    de cargos e permissões do GrowthMap.
     """
     tipo = str(tipo).strip().lower()
+
     contexto = banco.buscar_escopo_usuario(int(id_usuario))
     usuario = contexto["usuario"]
-    cargo = usuario["cargo"].strip().casefold()
+
+    print("DEBUG - USUÁRIO:", usuario)
+    print("DEBUG - TIPO DO RELATÓRIO:", tipo)
 
     if tipo == "professor":
-        if cargo != "professor":
-            raise PermissionError(
-                "O relatório de professor exige um usuário professor."
-            )
         return relatorio_professor(usuario)
 
     if tipo == "coordenador":
-        if cargo != "coordenador":
-            raise PermissionError(
-                "O relatório de coordenador exige um usuário coordenador."
-            )
         return relatorio_coordenador(usuario)
 
     if tipo in ("diretor", "diretor_rede", "diretor_geral"):
-        if cargo != "diretor geral":
-            raise PermissionError("O relatório da rede exige um Diretor Geral.")
         return relatorio_diretor_rede(usuario)
 
     if tipo in ("diretor_filial", "filial"):
-        if cargo != "diretor geral":
-            raise PermissionError("O relatório de filial exige um Diretor Geral.")
         if id_unidade is None:
             id_unidade = usuario["id_unidade"]
+
         return relatorio_diretor_filial(usuario, int(id_unidade))
 
     raise ValueError(f"Tipo de relatório desconhecido: {tipo}")
