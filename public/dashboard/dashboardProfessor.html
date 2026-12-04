@@ -75,7 +75,6 @@
 
     <main class="main-content">
 
-        <!-- Botão de download de relatório (sem função por enquanto) -->
         <div class="barra-relatorio">
             <button class="btn-relatorio" id="btn-baixar-relatorio" type="button"
                 onclick="baixarRelatorio('professor')">
@@ -623,39 +622,94 @@
             subtitulo.textContent = `Evolução de ${nomeArea} nos últimos anos ${intervalo}`;
         }
 
+        function aplicarBloqueioRegiao(bloqueado, nomeRegiao) {
+            const selectEstado = document.getElementById("select-estado");
+            const selectMunicipio = document.getElementById("select-municipio");
+
+            selectEstado.disabled = Boolean(bloqueado);
+            selectMunicipio.disabled = Boolean(bloqueado);
+
+            selectEstado.closest(".filter-group").style.display = bloqueado ? "none" : "";
+            selectMunicipio.closest(".filter-group").style.display = bloqueado ? "none" : "";
+
+            let infoRegiao = document.getElementById("info-regiao-professor");
+
+            if (!bloqueado) {
+                if (infoRegiao) infoRegiao.remove();
+                return;
+            }
+
+            if (!infoRegiao) {
+                infoRegiao = document.createElement("p");
+                infoRegiao.id = "info-regiao-professor";
+                infoRegiao.style.fontSize = "12px";
+                infoRegiao.style.marginTop = "6px";
+                infoRegiao.style.fontWeight = "500";
+                document.querySelector(".dash-title").appendChild(infoRegiao);
+            }
+
+            infoRegiao.textContent = nomeRegiao
+                ? `Filial/Região vinculada: ${nomeRegiao}`
+                : "Acesso restrito à sua filial/região cadastrada";
+        }
 
         async function carregarMunicipios() {
-            const uf = document.getElementById("select-estado").value;
+            const selectEstado = document.getElementById("select-estado");
             const selectMunicipio = document.getElementById("select-municipio");
+            const idUsuario = sessionStorage.getItem("ID_USUARIO") || "";
+            const uf = selectEstado.value;
             selectMunicipio.innerHTML = "";
 
             let listaMunicipios = [];
+            let restricao = null;
 
             try {
-                const resposta = await fetch(`/dashboardProfessor/municipios/${encodeURIComponent(uf)}`);
+                const resposta = await fetch(
+                    `/dashboardProfessor/municipios/${encodeURIComponent(uf)}?idUsuario=${encodeURIComponent(idUsuario)}`
+                );
+
+                if (resposta.status === 403) {
+                    aplicarBloqueioRegiao(true, "");
+                    return;
+                }
+
                 if (resposta.ok) {
                     const dados = await resposta.json();
-                    if (Array.isArray(dados) && dados.length > 0) {
-                        listaMunicipios = dados.map(m => ({
+                    restricao = dados.restricao || null;
+
+                    listaMunicipios = (dados.municipios || []).map(function (m) {
+                        return {
                             value: String(m.co_municipio),
                             text: m.nome_municipio
-                        }));
-                    }
+                        };
+                    });
                 }
             } catch (erro) {
                 console.warn("Usando lista local de municípios (API indisponível):", erro);
             }
 
-            if (listaMunicipios.length === 0) {
+            const bloqueado = Boolean(restricao && restricao.bloqueado);
+
+            if (listaMunicipios.length === 0 && !bloqueado) {
                 listaMunicipios = municipiosPorEstado[uf] || [];
             }
 
-            listaMunicipios.forEach(mun => {
+            if (bloqueado && restricao.uf) {
+                selectEstado.value = restricao.uf;
+            }
+
+            listaMunicipios.forEach(function (mun) {
                 const option = document.createElement("option");
                 option.value = mun.value;
                 option.textContent = mun.text;
                 selectMunicipio.appendChild(option);
             });
+
+            const nomeRegiao = bloqueado
+                ? `${restricao.nomeUnidade || ""} (${restricao.nomeMunicipio || ""} - ${restricao.uf || selectEstado.value})`
+                : "";
+
+            aplicarBloqueioRegiao(bloqueado, nomeRegiao);
 
             await atualizarDashboard();
         }
@@ -665,8 +719,9 @@
             const areaKey = document.getElementById("select-area").value;
             const fallback = dadosAreasFallback[areaKey] || dadosAreasFallback.matematica;
 
-            const idUnidade = sessionStorage.getItem("ID_UNIDADE") || "";
-            const idUsuario = sessionStorage.getItem("ID_USUARIO") || "";
+            if (!coMunicipio) {
+                return;
+            }
 
             const mapaColunas = {
                 matematica: { nome: "Matemática", mun: "municipio_mt", est: "estado_mt", dia: 2 },
@@ -687,12 +742,14 @@
             let meta = 10;
 
             try {
-                const queryParams = new URLSearchParams();
-                if (idUnidade) queryParams.append("idUnidade", idUnidade);
-                if (idUsuario) queryParams.append("idUsuario", idUsuario);
-
-                const url = `/dashboardProfessor/dados/${encodeURIComponent(coMunicipio)}?${queryParams.toString()}`;
+                const idUsuario = sessionStorage.getItem("ID_USUARIO") || "";
+                const url = `/dashboardProfessor/dados/${encodeURIComponent(coMunicipio)}?idUsuario=${encodeURIComponent(idUsuario)}`;
                 const resposta = await fetch(url);
+
+                if (resposta.status === 403 || resposta.status === 401) {
+                    aplicarBloqueioRegiao(true, "");
+                    return;
+                }
 
                 if (resposta.ok) {
                     const payload = await resposta.json();

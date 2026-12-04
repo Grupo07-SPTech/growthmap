@@ -1023,134 +1023,178 @@ def relatorio_diretor_rede(usuario):
 # ---------------------------------------------------------------------
 
 
-def relatorio_diretor_filial(usuario, id_unidade):
-    unidade = banco.validar_unidade_empresa(id_unidade, usuario["id_empresa"])
-    historico = banco.buscar_historico(unidade["co_municipio"])
-    if not historico:
-        raise ValueError("Não há histórico do ENEM para o município desta unidade.")
-    eventos = banco.buscar_eventos_unidade(id_unidade)
-    professores = professor_por_area_atuacao(id_unidade)
+def relatorio_diretor_filial(usuario):
+    unidades = banco.buscar_unidades_empresa(usuario["id_empresa"])
 
-    media_mun, media_est, valores = resumo_desempenho(historico)
-    pior = menor_area(valores)
-    total_eventos = len(eventos)
-    eventos_area = eventos_por_area(eventos)
-    aderentes = eventos_area.get(pior, 0) if pior else 0
-    aderencia = aderentes / total_eventos * 100 if total_eventos else None
-    cobertura = sum(
-        1 for p in professores if normalizar_area(p.get("area_atuacao")) == pior
-    )
-    delta = diferenca(media_mun, media_est)
+    if not unidades:
+        raise ValueError("A empresa não possui unidades cadastradas.")
 
     wb, ws = criar_workbook("Diretor Filial")
-    configurar_aba(
-        ws,
-        "GrowthMap | Diretor de Filial",
-        f"As notas do ENEM representam o município da unidade, não o desempenho individual dos alunos. "
-        f"Responsável: {usuario['nome_usuario']} | "
-        f"Unidade: {unidade['nome']} | "
-        f"Relatório gerado em {datetime.now():%d/%m/%Y %H:%M}",
-    )
 
-    titulo_secao(
-        ws, "B7", f"CIDADE ANALISADA: {unidade['nome_municipio']} - {unidade['uf']}"
-    )
-    titulo_secao(ws, "B9", "LEITURA RÁPIDA")
-    leitura = (
-        f"A área de menor média é {pior or 'não identificada'}. "
-        f"A média das quatro áreas objetivas é {fmt(media_mun)}, "
-        f"com diferença de {fmt(delta, 1, ' pontos')} em relação ao estado. "
-        f"A unidade possui {total_eventos} eventos cadastrados no ano corrente."
-    )
-    ws.merge_cells("B10:O11")
-    ws["B10"] = leitura
-    ws["B10"].alignment = Alignment(wrap_text=True, vertical="center")
-    ws["B10"].font = Font(name="Arial", size=10, color="333333")
+    for indice, unidade in enumerate(unidades):
 
-    escrever_kpis(
-        ws,
-        [
-            (
-                "Diferença vs. estado",
-                fmt(delta, 1, " pts"),
-                "Média das quatro áreas objetivas do município menos a estadual.",
-            ),
-            (
-                "Base de candidatos",
-                fmt(historico[-1].get("qtd_participantes"), 0),
-                "Participantes do ENEM no município analisado.",
-            ),
-            (
-                "Cobertura na área crítica",
-                f"{cobertura} de {len(professores)}",
-                f"Professores cadastrados com atuação em {pior or 'área não identificada'}.",
-            ),
-            (
-                "Aderência pedagógica",
-                pct(aderencia),
-                f"{aderentes} de {total_eventos} eventos na área de menor média.",
-            ),
-        ],
-        linha=13,
-    )
+        if indice > 0:
+            ws = wb.create_sheet(title=unidade["nome"][:31])
+        else:
+            ws.title = unidade["nome"][:31]
 
-    # Gráfico 1: desempenho por área, município x estado.
-    ultimo = historico[-1]
-    mun_vals = [n(ultimo.get(f"municipio_{AREAS[a]}")) for a in AREAS_OBJETIVAS]
-    est_vals = [n(ultimo.get(f"estado_{AREAS[a]}")) for a in AREAS_OBJETIVAS]
-    inserir_grafico(
-        ws,
-        grafico_barras(
-            "Desempenho por área: município x estado",
-            ["Linguagens", "Humanas", "Natureza", "Matemática"],
+        historico = banco.buscar_historico(unidade["co_municipio"])
+
+        if not historico:
+            configurar_aba(
+                ws,
+                f"GrowthMap | {unidade['nome']}",
+                "Não há histórico do ENEM disponível para o município desta unidade.",
+                f"Responsável: {usuario['nome_usuario']} | "
+                f"Unidade: {unidade['nome']} | "
+                f"Relatório gerado em {datetime.now():%d/%m/%Y %H:%M}",
+            )
+            ws.merge_cells("B7:O9")
+            ws["B7"] = (
+                f"Não existem dados históricos do ENEM cadastrados para "
+                f"{unidade['nome_municipio']}/{unidade['uf']}."
+            )
+            ws["B7"].alignment = Alignment(
+                wrap_text=True,
+                vertical="center",
+            )
+            continue
+
+        eventos = banco.buscar_eventos_unidade(unidade["id"])
+        professores = professor_por_area_atuacao(unidade["id"])
+
+        media_mun, media_est, valores = resumo_desempenho(historico)
+        pior = menor_area(valores)
+        total_eventos = len(eventos)
+        eventos_area = eventos_por_area(eventos)
+        aderentes = eventos_area.get(pior, 0) if pior else 0
+        aderencia = aderentes / total_eventos * 100 if total_eventos else None
+
+        cobertura = sum(
+            1 for p in professores if normalizar_area(p.get("area_atuacao")) == pior
+        )
+
+        delta = diferenca(media_mun, media_est)
+
+        configurar_aba(
+            ws,
+            f"GrowthMap | Diretor de Filial",
+            f"As notas do ENEM representam o município da unidade, não o desempenho individual dos alunos. "
+            f"Responsável: {usuario['nome_usuario']} | "
+            f"Unidade: {unidade['nome']} | "
+            f"Relatório gerado em {datetime.now():%d/%m/%Y %H:%M}",
+        )
+
+        titulo_secao(
+            ws,
+            "B7",
+            f"CIDADE ANALISADA: {unidade['nome_municipio']} - {unidade['uf']}",
+        )
+
+        titulo_secao(ws, "B9", "LEITURA RÁPIDA")
+
+        leitura = (
+            f"A área de menor média é {pior or 'não identificada'}. "
+            f"A média das quatro áreas objetivas é {fmt(media_mun)}, "
+            f"com diferença de {fmt(delta, 1, ' pontos')} em relação ao estado. "
+            f"A unidade possui {total_eventos} eventos cadastrados no ano corrente."
+        )
+
+        ws.merge_cells("B10:O11")
+        ws["B10"] = leitura
+        ws["B10"].alignment = Alignment(wrap_text=True, vertical="center")
+        ws["B10"].font = Font(name="Arial", size=10, color="333333")
+
+        escrever_kpis(
+            ws,
             [
-                ("Município", [v or 0 for v in mun_vals], VINHO),
-                ("Estado", [v or 0 for v in est_vals], "#9CA3AF"),
+                (
+                    "Diferença vs. estado",
+                    fmt(delta, 1, " pts"),
+                    "Média das quatro áreas objetivas do município menos a estadual.",
+                ),
+                (
+                    "Base de candidatos",
+                    fmt(historico[-1].get("qtd_participantes"), 0),
+                    "Participantes do ENEM no município analisado.",
+                ),
+                (
+                    "Cobertura na área crítica",
+                    f"{cobertura} de {len(professores)}",
+                    f"Professores cadastrados com atuação em {pior or 'área não identificada'}.",
+                ),
+                (
+                    "Aderência pedagógica",
+                    pct(aderencia),
+                    f"{aderentes} de {total_eventos} eventos na área de menor média.",
+                ),
             ],
-        ),
-        "B20",
-        15,
-        8,
-    )
+            linha=13,
+        )
 
-    # Gráfico 2: evolução da média objetiva.
-    anos = [int(x["ano"]) for x in historico]
-    evol_mun = [
-        media([n(x.get(f"municipio_{AREAS[a]}")) for a in AREAS_OBJETIVAS])
-        for x in historico
-    ]
-    evol_est = [
-        media([n(x.get(f"estado_{AREAS[a]}")) for a in AREAS_OBJETIVAS])
-        for x in historico
-    ]
-    inserir_grafico(
-        ws,
-        grafico_linhas(
-            "Evolução da média objetiva",
-            anos,
-            [
-                ("Município", evol_mun, VINHO, "-"),
-                ("Estado", evol_est, "#9CA3AF", "--"),
-            ],
-        ),
-        "J20",
-        15,
-        8,
-    )
+        # Gráfico 1: desempenho por área, município x estado.
+        ultimo = historico[-1]
 
-    # Último gráfico: distribuição dos eventos por área.
-    inserir_grafico(
-        ws,
-        grafico_barras(
-            "Eventos cadastrados por área",
-            list(AREAS.keys()),
-            [("Eventos", [eventos_area[a] for a in AREAS], VINHO)],
-            ylabel="Quantidade",
-        ),
-        "B38",
-        15,
-        8,
-    )
+        mun_vals = [n(ultimo.get(f"municipio_{AREAS[a]}")) for a in AREAS_OBJETIVAS]
+
+        est_vals = [n(ultimo.get(f"estado_{AREAS[a]}")) for a in AREAS_OBJETIVAS]
+
+        inserir_grafico(
+            ws,
+            grafico_barras(
+                "Desempenho por área: município x estado",
+                ["Linguagens", "Humanas", "Natureza", "Matemática"],
+                [
+                    ("Município", [v or 0 for v in mun_vals], VINHO),
+                    ("Estado", [v or 0 for v in est_vals], "#9CA3AF"),
+                ],
+            ),
+            "B20",
+            15,
+            8,
+        )
+
+        # Gráfico 2: evolução da média objetiva.
+        anos = [int(x["ano"]) for x in historico]
+
+        evol_mun = [
+            media([n(x.get(f"municipio_{AREAS[a]}")) for a in AREAS_OBJETIVAS])
+            for x in historico
+        ]
+
+        evol_est = [
+            media([n(x.get(f"estado_{AREAS[a]}")) for a in AREAS_OBJETIVAS])
+            for x in historico
+        ]
+
+        inserir_grafico(
+            ws,
+            grafico_linhas(
+                "Evolução da média objetiva",
+                anos,
+                [
+                    ("Município", evol_mun, VINHO, "-"),
+                    ("Estado", evol_est, "#9CA3AF", "--"),
+                ],
+            ),
+            "J20",
+            15,
+            8,
+        )
+
+        # Gráfico 3: distribuição dos eventos por área.
+        inserir_grafico(
+            ws,
+            grafico_barras(
+                "Eventos cadastrados por área",
+                list(AREAS.keys()),
+                [("Eventos", [eventos_area[a] for a in AREAS], VINHO)],
+                ylabel="Quantidade",
+            ),
+            "B38",
+            15,
+            8,
+        )
 
     return salvar_bytes(wb)
 
@@ -1185,12 +1229,7 @@ def gerar_relatorio(tipo, id_usuario, id_unidade=None):
         return relatorio_diretor_rede(usuario)
 
     if tipo in ("diretor_filial", "filial"):
-        if id_unidade is None:
-            id_unidade = usuario["id_unidade"]
-
-        return relatorio_diretor_filial(usuario, int(id_unidade))
-
-    raise ValueError(f"Tipo de relatório desconhecido: {tipo}")
+        return relatorio_diretor_filial(usuario)
 
 
 if __name__ == "__main__":

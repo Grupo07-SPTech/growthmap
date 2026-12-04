@@ -1,16 +1,30 @@
 var database = require("../database/config");
 
 function autenticar(email, senha) {
-    console.log("ACESSEI O EMPRESA MODEL - function autenticar():", email, senha);
+    console.log("ACESSEI O EMPRESA MODEL - function autenticar():", email);
 
     var instrucaoSql = `
-        SELECT id, nome, email, cnpj
-        FROM empresa
-        WHERE email = '${email}' AND senha = '${senha}';
+        SELECT
+            e.id,
+            e.nome,
+            e.email,
+            e.cnpj,
+            (
+                SELECT u.id
+                FROM usuario u
+                JOIN unidade un ON u.id_unidade = un.id
+                JOIN cargo c ON u.fk_cargo = c.id_cargo
+                WHERE un.id_empresa = e.id
+                AND c.nome = 'Diretor Geral'
+                LIMIT 1
+            ) AS idUsuario
+        FROM empresa e
+        WHERE e.email = ?
+        AND e.senha = ?;
     `;
 
     console.log("Executando: " + instrucaoSql);
-    return database.executar(instrucaoSql);
+    return database.executar(instrucaoSql, [email, senha]);
 }
 
 function buscarPorEmail(email) {

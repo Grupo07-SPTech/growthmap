@@ -20,7 +20,8 @@ function autenticar(req, res) {
                         id: resultadoAutenticar[0].id,
                         nome: resultadoAutenticar[0].nome,
                         email: resultadoAutenticar[0].email,
-                        cnpj: resultadoAutenticar[0].cnpj
+                        cnpj: resultadoAutenticar[0].cnpj,
+                        idUsuario: resultadoAutenticar[0].idUsuario
                     });
                 } else if (resultadoAutenticar.length == 0) {
                     res.status(403).send("Email e/ou senha inválido(s)");
@@ -95,7 +96,7 @@ function buscarPorCnpj(req, res) {
         .then((resultado) => {
             res.status(200).json(resultado);
         })
-        .catch(function (erro){
+        .catch(function (erro) {
             res.status(500).json(erro.sqlMessage);
         });
 }
@@ -105,7 +106,7 @@ function listar(req, res) {
         .then((resultado) => {
             res.status(200).json(resultado);
         })
-        .catch(function (erro){
+        .catch(function (erro) {
             res.status(500).json(erro.sqlMessage);
         });
 }
@@ -117,7 +118,7 @@ function buscarPorId(req, res) {
         .then((resultado) => {
             res.status(200).json(resultado);
         })
-        .catch(function (erro){
+        .catch(function (erro) {
             res.status(500).json(resultado);
         });
 }

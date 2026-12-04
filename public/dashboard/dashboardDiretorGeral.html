@@ -47,7 +47,6 @@
     </div>
 
     <main class="conteudo diretor-dashboard">
-        <!-- Botão de download de relatório (sem função por enquanto) -->
         <div class="barra-relatorio">
             <button class="btn-relatorio" onclick="baixarRelatorio('diretor_geral')" id="btn-baixar-relatorio"
                 type="button">
@@ -96,8 +95,7 @@
                     data-tip="Média das 4 áreas objetivas em relação ao estado, ponderada pelo número de participantes de cada município da rede.">?</span>
                 <span class="kpi-title">DIFERENÇA VS. ESTADO</span>
                 <strong class="kpi-value" id="kpi-diferenca">Carregando...</strong>
-                <span class="kpi-footer" id="kpi-diferenca-descricao">Média das áreas objetivas, ponderada por
-                    participantes.</span>
+                <span class="kpi-footer" id="kpi-diferenca-descricao" hidden></span>
             </article>
 
             <article class="kpi-card">
@@ -105,8 +103,7 @@
                     data-tip="Total de participantes do ENEM nos municípios onde a rede tem unidades.">?</span>
                 <span class="kpi-title">BASE DE CANDIDATOS</span>
                 <strong class="kpi-value" id="kpi-participantes">Carregando...</strong>
-                <span class="kpi-footer" id="kpi-participantes-descricao">Participantes do ENEM nos municípios atendidos
-                    pela rede.</span>
+                <span class="kpi-footer" id="kpi-participantes-descricao" hidden></span>
             </article>
 
             <article class="kpi-card warning">
@@ -114,8 +111,7 @@
                     data-tip="Quantidade de unidades sem professor na área objetiva de menor média do seu município.">?</span>
                 <span class="kpi-title">COBERTURA DE PROFESSORES</span>
                 <strong class="kpi-value" id="kpi-cobertura">Carregando...</strong>
-                <span class="kpi-footer" id="kpi-cobertura-descricao">Unidades sem professor na área de menor média do
-                    município.</span>
+                <span class="kpi-footer" id="kpi-cobertura-descricao" hidden></span>
             </article>
 
             <article class="kpi-card danger">
@@ -123,8 +119,7 @@
                     data-tip="Percentual de eventos do semestre feitos na área de menor média do município de cada unidade.">?</span>
                 <span class="kpi-title">ADERÊNCIA PEDAGÓGICA</span>
                 <strong class="kpi-value" id="kpi-aderencia">Carregando...</strong>
-                <span class="kpi-footer" id="kpi-aderencia-descricao">Eventos do semestre na área de menor média do
-                    município.</span>
+                <span class="kpi-footer" id="kpi-aderencia-descricao" hidden></span>
             </article>
         </section>
 
@@ -134,7 +129,7 @@
                     data-tip="Diferença em pontos entre a média de cada município atendido e a do estado (4 áreas objetivas). Laranja = abaixo do estado; azul = acima.">?</span>
                 <div class="chart-header">
                     <h2>Diferença vs. estado por município atendido</h2>
-                    <p>Pontos, média das 4 áreas objetivas. Cada município corresponde a uma unidade da rede.</p>
+                    <p hidden></p>
                 </div>
 
                 <div class="network-chart-scroll">
@@ -154,7 +149,7 @@
                     data-tip="Diferença vs. estado por município e área. Cores mais fortes indicam valores mais negativos, ou seja, maior necessidade.">?</span>
                 <div class="chart-header">
                     <h2>Diferença vs. estado por município e área</h2>
-                    <p>Pontos. Mostra em qual área cada praça apresenta maior necessidade.</p>
+                    <p hidden></p>
                 </div>
 
                 <div class="heatmap-table">
@@ -181,7 +176,7 @@
                     <h2>Mapa de oportunidade de expansão<span class="info-tip inline" tabindex="0"
                             data-tip="Mapa do Brasil colorido pela média do ENEM em relação à meta definida. Clique em um estado para ver seus municípios. Vermelho = abaixo da meta, verde = acima.">?</span>
                     </h2>
-                    <p>Selecione um estado para visualizar seus municípios.</p>
+                    <p hidden></p>
                 </div>
                 <span class="score-pill">Mapa geográfico</span>
             </div>
@@ -944,27 +939,18 @@
                 document.getElementById("kpi-diferenca").textContent = dados.diferencaVsEstado === null
                     ? "Sem dados"
                     : (dados.diferencaVsEstado > 0 ? "+" : "") + formatar(dados.diferencaVsEstado) + " pts";
-                document.getElementById("kpi-diferenca-descricao").textContent =
-                    "Média das quatro áreas objetivas, ponderada pelos participantes, em relação ao estado.";
 
                 document.getElementById("kpi-participantes").textContent = dados.participantes === null
                     ? "Sem dados"
                     : formatar(dados.participantes, 0);
-                document.getElementById("kpi-participantes-descricao").textContent =
-                    "Participantes do ENEM " + dados.ano + " nos municípios atendidos pela rede.";
 
                 document.getElementById("kpi-cobertura").textContent = dados.unidadesElegiveis > 0
                     ? dados.unidadesSemProfessor + " de " + dados.unidadesElegiveis
                     : "Sem dados";
-                document.getElementById("kpi-cobertura-descricao").textContent =
-                    "Unidades sem professor na área objetiva de menor média do município.";
 
                 document.getElementById("kpi-aderencia").textContent = dados.totalEventos > 0
                     ? formatar((dados.eventosNaAreaFraca / dados.totalEventos) * 100) + "%"
                     : "Sem dados";
-                document.getElementById("kpi-aderencia-descricao").textContent = dados.eventosNaAreaFraca + " de " +
-                    dados.totalEventos + " eventos do " + dados.semestre + "º semestre de " + dados.anoPlanejamento +
-                    " estão na área de menor média.";
             }
 
             function atualizarGrafico(municipios) {
@@ -994,7 +980,9 @@
                         indexAxis: "y",
                         plugins: { legend: { display: false } },
                         scales: {
-                            x: { ticks: { callback: function (valor) { return valor > 0 ? "+" + valor : valor; } } },
+                            x: {
+                                ticks: { callback: function (valor) { return valor > 0 ? "+" + valor : valor; } },
+                            },
                             y: {
                                 grid: { display: false },
                                 ticks: { autoSkip: false, padding: 6 }
