@@ -1,25 +1,27 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Growth Map | Gerenciamento de Usuários</title>
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
-    <link rel="stylesheet" href="./css/style.css">
-    <link rel="stylesheet" href="./css/usuarios.css">
-    <link rel="icon" href="../assets/logo/logos-sem-fundo/logo_com_escrita_all-branco.png">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Growth Map | Gerenciamento de Usuários</title>
+  <link rel="stylesheet"
+    href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/usuarios.css">
+  <link rel="icon" href="../assets/logo/logos-sem-fundo/logo_com_escrita_all-branco.png">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
+
 <body onload="atualizarPagina()">
- <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
+  <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
     <i class="fi fi-rr-menu-burger"></i>
   </button>
-
   <div class="sidebar">
     <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo">
     <div class="nav-indicador" id="nav-indicador"></div>
 
-    <div class="nav-item">
+    <div class="nav-item ativo">
       <a href="./acessoRapido.html"><i class="fi fi-rr-apps"></i></a>
     </div>
     <div class="nav-item">
@@ -31,13 +33,18 @@
     <div class="nav-item">
       <a href="./dashboardDiretorGeral.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
     </div>
-    <div class="nav-item ativo">
+    <div class="nav-item">
       <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
+    </div>
+    <div class="nav-item">
+      <a href="parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
     </div>
     <a href="perfilUsuario.html">
       <div class="perfil"></div>
     </a>
-    <div class="sair"><a href="../index.html">Sair</a></div>
+    <div class="sair">
+      <a href="../index.html" onclick="sessionStorage.clear()">Sair</a>
+    </div>
   </div>
 
   <div class="conteudo">
@@ -46,7 +53,8 @@
       <div class="acoes-topo">
         <a href="permissoes.html" class="btn-acao-topo permissao"><i class="fi fi-rr-lock"></i> Gerenciar Permissões</a>
         <a href="cadastroUsuario.html">
-          <button type="button" id="btn-novo-usuario" class="btn-acao-topo"><i class="fi fi-rr-user-add"></i>Adicionar Usuário</button>
+          <button type="button" id="btn-novo-usuario" class="btn-acao-topo"><i class="fi fi-rr-user-add"></i>Adicionar
+            Usuário</button>
         </a>
       </div>
     </div>
@@ -101,7 +109,7 @@
     <div class="modal-conteudo card">
       <h2>Editar Utilizador</h2>
       <input type="hidden" id="edit-id">
-      
+
       <label>Nome:</label>
       <input type="text" id="edit-nome" class="input-modal">
 
@@ -127,311 +135,312 @@
     </div>
   </div>
 
-<script src="../js/menu.js"></script>
-<script>
-  let listaUsuariosGlobal = [];
-  let listaFiliaisGlobal = [];
+  <script src="../js/menu.js"></script>
+  <script>
+    let listaUsuariosGlobal = [];
+    let listaFiliaisGlobal = [];
 
-  function atualizarPagina() {
-    let idEmpresa = sessionStorage.getItem("ID_EMPRESA");
+    function atualizarPagina() {
+      let idEmpresa = sessionStorage.getItem("ID_EMPRESA");
 
-    if (!idEmpresa || idEmpresa === "undefined" || idEmpresa === "null") {
-      alert("Sessão expirada. Faça login novamente.");
-      window.location.href = "../index.html";
-      return;
-    }
-
-    fetch(`/filial/listar/${idEmpresa}`)
-      .then(res => {
-        if (!res.ok) throw new Error("Não foi possível carregar as filiais.");
-        return res.json();
-      })
-      .then(filiais => {
-        listaFiliaisGlobal = filiais;
-        popularSelectFiliaisFiltro();
-        popularSelectFiliaisEdicao();
-        return fetch(`/professor/listar/${idEmpresa}`);
-      })
-      .then(res => {
-        if (!res.ok) throw new Error("Não foi possível carregar os usuários.");
-        return res.json();
-      })
-      .then(usuarios => {
-        listaUsuariosGlobal = filtrarPorHierarquia(Array.isArray(usuarios) ? usuarios : []);
-        exibirUsuarios(listaUsuariosGlobal);
-        popularSelectsDinamicos(listaUsuariosGlobal);
-      })
-      .catch(err => console.error("Erro ao carregar dados: ", err));
-  }
-
-  function normalizarCargo(cargo) {
-    return String(cargo || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("pt-BR");
-  }
-
-  function ehCargoProfessor(cargo) {
-    let normalizado = normalizarCargo(cargo);
-    return normalizado.indexOf("professor") === 0 || normalizado.indexOf("professora") === 0;
-  }
-
-  function ehCargoCoordenacao(cargo) {
-    let normalizado = normalizarCargo(cargo);
-    return normalizado.indexOf("coordenador") === 0 || normalizado.indexOf("coordenadora") === 0;
-  }
-
-  function ehNivelAdministrativo(nivel) {
-    return normalizarCargo(nivel) === "administrativo";
-  }
-
-  function filtrarPorHierarquia(usuarios) {
-    let cargoLogado = normalizarCargo(sessionStorage.getItem("CARGO_USUARIO"));
-    let ehDiretor = cargoLogado.indexOf("diretor") === 0;
-    let ehCoordenador = cargoLogado.indexOf("coordenador") === 0;
-
-    if (!ehDiretor && !ehCoordenador) return usuarios;
-
-    return usuarios.filter(function (usuario) {
-      let cargoUsuario = normalizarCargo(usuario.cargo);
-      let usuarioEhDiretor = cargoUsuario.indexOf("diretor") === 0;
-      let usuarioEhCoordenador = cargoUsuario.indexOf("coordenador") === 0 || cargoUsuario.indexOf("coordenadora") === 0;
-
-      if (ehDiretor && usuarioEhDiretor) return false;
-      if (ehCoordenador && (usuarioEhDiretor || usuarioEhCoordenador)) return false;
-      return true;
-    });
-  }
-
-  function exibirUsuarios(usuarios) {
-    let tbody = document.getElementById("tabela-usuarios");
-    tbody.innerHTML = "";
-
-    if (!usuarios || usuarios.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align: center;">Nenhum utilizador encontrado com os filtros selecionados.</td></tr>`;
-      return;
-    }
-
-    let cargoLogado = sessionStorage.getItem("CARGO_USUARIO") || "";
-    let ehDiretorGeralOuAdmin = cargoLogado === "Diretor Geral" || cargoLogado === "Administrador";
-    let ehDiretorFilial = cargoLogado === "Diretor";
-    let ehCoordenador = ehCargoCoordenacao(cargoLogado);
-    let nivelAdministrativo = ehNivelAdministrativo(sessionStorage.getItem("NIVEL_ACESSO"));
-
-    for (let i = 0; i < usuarios.length; i++) {
-      let usuario = usuarios[i];
-      let podeGerenciarUsuario = nivelAdministrativo && (ehDiretorGeralOuAdmin || ehDiretorFilial || (ehCoordenador && ehCargoProfessor(usuario.cargo)));
-
-      let linha = document.createElement("tr");
-      adicionarCelula(linha, valorSeguro(usuario.nome));
-      adicionarCelula(linha, valorSeguro(usuario.email));
-      adicionarCelula(linha, valorSeguro(usuario.cargo, "Professor"));
-      adicionarCelula(linha, valorSeguro(usuario.area_atuacao, "-"));
-      adicionarCelula(linha, valorSeguro(usuario.nome_unidade, "-") + " (" + valorSeguro(usuario.nome_municipio, "-") + ")");
-
-      let colunaAcoes = document.createElement("td");
-      if (podeGerenciarUsuario) {
-        let botaoEditar = document.createElement("button");
-        botaoEditar.className = "btn-acao editar";
-        botaoEditar.title = "Editar";
-        botaoEditar.innerHTML = '<i class="fi fi-rr-edit"></i> Editar';
-        botaoEditar.onclick = function () { abrirModal(usuario.id); };
-
-        let botaoExcluir = document.createElement("button");
-        botaoExcluir.className = "btn-acao excluir";
-        botaoExcluir.title = "Excluir";
-        botaoExcluir.innerHTML = '<i class="fi fi-rr-trash"></i> Excluir';
-        botaoExcluir.onclick = function () { excluirUsuario(usuario.id); };
-        colunaAcoes.appendChild(botaoEditar);
-        colunaAcoes.appendChild(botaoExcluir);
-      } else {
-        colunaAcoes.textContent = "Apenas visualização";
+      if (!idEmpresa || idEmpresa === "undefined" || idEmpresa === "null") {
+        alert("Sessão expirada. Faça login novamente.");
+        window.location.href = "../index.html";
+        return;
       }
-      linha.appendChild(colunaAcoes);
-      tbody.appendChild(linha);
+
+      fetch(`/filial/listar/${idEmpresa}`)
+        .then(res => {
+          if (!res.ok) throw new Error("Não foi possível carregar as filiais.");
+          return res.json();
+        })
+        .then(filiais => {
+          listaFiliaisGlobal = filiais;
+          popularSelectFiliaisFiltro();
+          popularSelectFiliaisEdicao();
+          return fetch(`/professor/listar/${idEmpresa}`);
+        })
+        .then(res => {
+          if (!res.ok) throw new Error("Não foi possível carregar os usuários.");
+          return res.json();
+        })
+        .then(usuarios => {
+          listaUsuariosGlobal = filtrarPorHierarquia(Array.isArray(usuarios) ? usuarios : []);
+          exibirUsuarios(listaUsuariosGlobal);
+          popularSelectsDinamicos(listaUsuariosGlobal);
+        })
+        .catch(err => console.error("Erro ao carregar dados: ", err));
     }
-  }
 
-  function valorSeguro(valor, padrao = "Dados ausentes") {
-    if (valor === undefined || valor === null) return padrao;
-    let texto = String(valor).trim();
-    if (!texto || texto.toLowerCase() === "undefined" || texto.toLowerCase() === "null") return padrao;
-    return texto;
-  }
-
-  function adicionarCelula(linha, valor) {
-    let celula = document.createElement("td");
-    celula.textContent = valor;
-    linha.appendChild(celula);
-  }
-
-  function popularSelectFiliaisFiltro() {
-    let select = document.getElementById("filtro-filial");
-    select.innerHTML = `<option value="">Todas as filiais</option>`;
-    for (let i = 0; i < listaFiliaisGlobal.length; i++) {
-      let filial = listaFiliaisGlobal[i];
-      select.innerHTML += `<option value="${filial.id}">${filial.nome}</option>`;
+    function normalizarCargo(cargo) {
+      return String(cargo || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("pt-BR");
     }
-  }
 
-  function popularSelectsDinamicos(usuarios) {
-    let selectCargo = document.getElementById("filtro-cargo");
-    let selectArea = document.getElementById("filtro-area");
+    function ehCargoProfessor(cargo) {
+      let normalizado = normalizarCargo(cargo);
+      return normalizado.indexOf("professor") === 0 || normalizado.indexOf("professora") === 0;
+    }
 
-    let cargosUnicos = [];
-    let areasUnicas = [];
+    function ehCargoCoordenacao(cargo) {
+      let normalizado = normalizarCargo(cargo);
+      return normalizado.indexOf("coordenador") === 0 || normalizado.indexOf("coordenadora") === 0;
+    }
 
-    selectCargo.innerHTML = `<option value="">Todos os cargos</option>`;
-    selectArea.innerHTML = `<option value="">Todas as áreas</option>`;
+    function ehNivelAdministrativo(nivel) {
+      return normalizarCargo(nivel) === "administrativo";
+    }
 
-    for (let i = 0; i < usuarios.length; i++) {
-      let cargo = valorSeguro(usuarios[i].cargo, "Professor");
-      let area = usuarios[i].area_atuacao;
+    function filtrarPorHierarquia(usuarios) {
+      let cargoLogado = normalizarCargo(sessionStorage.getItem("CARGO_USUARIO"));
+      let ehDiretor = cargoLogado.indexOf("diretor") === 0;
+      let ehCoordenador = cargoLogado.indexOf("coordenador") === 0;
 
-      if (cargo && !cargosUnicos.includes(cargo)) {
-        cargosUnicos.push(cargo);
-        selectCargo.innerHTML += `<option value="${cargo}">${cargo}</option>`;
+      if (!ehDiretor && !ehCoordenador) return usuarios;
+
+      return usuarios.filter(function (usuario) {
+        let cargoUsuario = normalizarCargo(usuario.cargo);
+        let usuarioEhDiretor = cargoUsuario.indexOf("diretor") === 0;
+        let usuarioEhCoordenador = cargoUsuario.indexOf("coordenador") === 0 || cargoUsuario.indexOf("coordenadora") === 0;
+
+        if (ehDiretor && usuarioEhDiretor) return false;
+        if (ehCoordenador && (usuarioEhDiretor || usuarioEhCoordenador)) return false;
+        return true;
+      });
+    }
+
+    function exibirUsuarios(usuarios) {
+      let tbody = document.getElementById("tabela-usuarios");
+      tbody.innerHTML = "";
+
+      if (!usuarios || usuarios.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center;">Nenhum utilizador encontrado com os filtros selecionados.</td></tr>`;
+        return;
       }
-      if (area && area !== "undefined" && area !== "null" && !areasUnicas.includes(area)) {
-        areasUnicas.push(area);
-        selectArea.innerHTML += `<option value="${area}">${area}</option>`;
+
+      let cargoLogado = sessionStorage.getItem("CARGO_USUARIO") || "";
+      let ehDiretorGeralOuAdmin = cargoLogado === "Diretor Geral" || cargoLogado === "Administrador";
+      let ehDiretorFilial = cargoLogado === "Diretor";
+      let ehCoordenador = ehCargoCoordenacao(cargoLogado);
+      let nivelAdministrativo = ehNivelAdministrativo(sessionStorage.getItem("NIVEL_ACESSO"));
+
+      for (let i = 0; i < usuarios.length; i++) {
+        let usuario = usuarios[i];
+        let podeGerenciarUsuario = nivelAdministrativo && (ehDiretorGeralOuAdmin || ehDiretorFilial || (ehCoordenador && ehCargoProfessor(usuario.cargo)));
+
+        let linha = document.createElement("tr");
+        adicionarCelula(linha, valorSeguro(usuario.nome));
+        adicionarCelula(linha, valorSeguro(usuario.email));
+        adicionarCelula(linha, valorSeguro(usuario.cargo, "Professor"));
+        adicionarCelula(linha, valorSeguro(usuario.area_atuacao, "-"));
+        adicionarCelula(linha, valorSeguro(usuario.nome_unidade, "-") + " (" + valorSeguro(usuario.nome_municipio, "-") + ")");
+
+        let colunaAcoes = document.createElement("td");
+        if (podeGerenciarUsuario) {
+          let botaoEditar = document.createElement("button");
+          botaoEditar.className = "btn-acao editar";
+          botaoEditar.title = "Editar";
+          botaoEditar.innerHTML = '<i class="fi fi-rr-edit"></i> Editar';
+          botaoEditar.onclick = function () { abrirModal(usuario.id); };
+
+          let botaoExcluir = document.createElement("button");
+          botaoExcluir.className = "btn-acao excluir";
+          botaoExcluir.title = "Excluir";
+          botaoExcluir.innerHTML = '<i class="fi fi-rr-trash"></i> Excluir';
+          botaoExcluir.onclick = function () { excluirUsuario(usuario.id); };
+          colunaAcoes.appendChild(botaoEditar);
+          colunaAcoes.appendChild(botaoExcluir);
+        } else {
+          colunaAcoes.textContent = "Apenas visualização";
+        }
+        linha.appendChild(colunaAcoes);
+        tbody.appendChild(linha);
       }
     }
-  }
 
-  function filtrarUsuarios() {
-    let textoBusca = document.getElementById("filtro-busca").value.toLowerCase();
-    let filialSelecionada = document.getElementById("filtro-filial").value;
-    let cargoSelecionado = document.getElementById("filtro-cargo").value;
-    let areaSelecionada = document.getElementById("filtro-area").value;
-
-    let usuariosFiltrados = listaUsuariosGlobal.filter(function (usuario) {
-      let nome = valorSeguro(usuario.nome, "").toLowerCase();
-      let email = valorSeguro(usuario.email, "").toLowerCase();
-      let nomeMatch = nome.includes(textoBusca) || email.includes(textoBusca);
-      let filialMatch = filialSelecionada === "" || usuario.id_unidade == filialSelecionada;
-      let cargoUser = valorSeguro(usuario.cargo, "Professor");
-      let cargoMatch = cargoSelecionado === "" || cargoUser === cargoSelecionado;
-      let areaMatch = areaSelecionada === "" || usuario.area_atuacao === areaSelecionada;
-
-      return nomeMatch && filialMatch && cargoMatch && areaMatch;
-    });
-
-    exibirUsuarios(usuariosFiltrados);
-  }
-
-  function popularSelectFiliaisEdicao() {
-    let select = document.getElementById("edit-filial");
-    select.innerHTML = "";
-    for (let i = 0; i < listaFiliaisGlobal.length; i++) {
-      let filial = listaFiliaisGlobal[i];
-      select.innerHTML += `<option value="${filial.id}">${filial.nome}</option>`;
+    function valorSeguro(valor, padrao = "Dados ausentes") {
+      if (valor === undefined || valor === null) return padrao;
+      let texto = String(valor).trim();
+      if (!texto || texto.toLowerCase() === "undefined" || texto.toLowerCase() === "null") return padrao;
+      return texto;
     }
-  }
 
-  function abrirModal(id) {
-    let usuario = listaUsuariosGlobal.find(u => u.id == id);
-    if (!usuario) return;
+    function adicionarCelula(linha, valor) {
+      let celula = document.createElement("td");
+      celula.textContent = valor;
+      linha.appendChild(celula);
+    }
 
-    document.getElementById("edit-id").value = usuario.id;
-    document.getElementById("edit-nome").value = valorSeguro(usuario.nome, "");
-    document.getElementById("edit-email").value = valorSeguro(usuario.email, "");
-    document.getElementById("edit-cpf").value = usuario.cpf || "";
-    document.getElementById("edit-area").value = valorSeguro(usuario.area_atuacao, "");
-    document.getElementById("edit-filial").value = usuario.id_unidade;
+    function popularSelectFiliaisFiltro() {
+      let select = document.getElementById("filtro-filial");
+      select.innerHTML = `<option value="">Todas as filiais</option>`;
+      for (let i = 0; i < listaFiliaisGlobal.length; i++) {
+        let filial = listaFiliaisGlobal[i];
+        select.innerHTML += `<option value="${filial.id}">${filial.nome}</option>`;
+      }
+    }
 
-    let cargoLogado = sessionStorage.getItem("CARGO_USUARIO") || "Diretor";
-    let ehCoordenador = ehCargoCoordenacao(cargoLogado);
-    let selectCargo = document.getElementById("edit-cargo");
-    selectCargo.innerHTML = "";
+    function popularSelectsDinamicos(usuarios) {
+      let selectCargo = document.getElementById("filtro-cargo");
+      let selectArea = document.getElementById("filtro-area");
 
-    fetch("/permissoes/cargos")
-    .then(function (resposta) {
-        return resposta.json();
-    })
-    .then(function (cargos) {
-        selectCargo.innerHTML = "";
+      let cargosUnicos = [];
+      let areasUnicas = [];
 
-        for (var i = 0; i < cargos.length; i++) {
+      selectCargo.innerHTML = `<option value="">Todos os cargos</option>`;
+      selectArea.innerHTML = `<option value="">Todas as áreas</option>`;
+
+      for (let i = 0; i < usuarios.length; i++) {
+        let cargo = valorSeguro(usuarios[i].cargo, "Professor");
+        let area = usuarios[i].area_atuacao;
+
+        if (cargo && !cargosUnicos.includes(cargo)) {
+          cargosUnicos.push(cargo);
+          selectCargo.innerHTML += `<option value="${cargo}">${cargo}</option>`;
+        }
+        if (area && area !== "undefined" && area !== "null" && !areasUnicas.includes(area)) {
+          areasUnicas.push(area);
+          selectArea.innerHTML += `<option value="${area}">${area}</option>`;
+        }
+      }
+    }
+
+    function filtrarUsuarios() {
+      let textoBusca = document.getElementById("filtro-busca").value.toLowerCase();
+      let filialSelecionada = document.getElementById("filtro-filial").value;
+      let cargoSelecionado = document.getElementById("filtro-cargo").value;
+      let areaSelecionada = document.getElementById("filtro-area").value;
+
+      let usuariosFiltrados = listaUsuariosGlobal.filter(function (usuario) {
+        let nome = valorSeguro(usuario.nome, "").toLowerCase();
+        let email = valorSeguro(usuario.email, "").toLowerCase();
+        let nomeMatch = nome.includes(textoBusca) || email.includes(textoBusca);
+        let filialMatch = filialSelecionada === "" || usuario.id_unidade == filialSelecionada;
+        let cargoUser = valorSeguro(usuario.cargo, "Professor");
+        let cargoMatch = cargoSelecionado === "" || cargoUser === cargoSelecionado;
+        let areaMatch = areaSelecionada === "" || usuario.area_atuacao === areaSelecionada;
+
+        return nomeMatch && filialMatch && cargoMatch && areaMatch;
+      });
+
+      exibirUsuarios(usuariosFiltrados);
+    }
+
+    function popularSelectFiliaisEdicao() {
+      let select = document.getElementById("edit-filial");
+      select.innerHTML = "";
+      for (let i = 0; i < listaFiliaisGlobal.length; i++) {
+        let filial = listaFiliaisGlobal[i];
+        select.innerHTML += `<option value="${filial.id}">${filial.nome}</option>`;
+      }
+    }
+
+    function abrirModal(id) {
+      let usuario = listaUsuariosGlobal.find(u => u.id == id);
+      if (!usuario) return;
+
+      document.getElementById("edit-id").value = usuario.id;
+      document.getElementById("edit-nome").value = valorSeguro(usuario.nome, "");
+      document.getElementById("edit-email").value = valorSeguro(usuario.email, "");
+      document.getElementById("edit-cpf").value = usuario.cpf || "";
+      document.getElementById("edit-area").value = valorSeguro(usuario.area_atuacao, "");
+      document.getElementById("edit-filial").value = usuario.id_unidade;
+
+      let cargoLogado = sessionStorage.getItem("CARGO_USUARIO") || "Diretor";
+      let ehCoordenador = ehCargoCoordenacao(cargoLogado);
+      let selectCargo = document.getElementById("edit-cargo");
+      selectCargo.innerHTML = "";
+
+      fetch("/permissoes/cargos")
+        .then(function (resposta) {
+          return resposta.json();
+        })
+        .then(function (cargos) {
+          selectCargo.innerHTML = "";
+
+          for (var i = 0; i < cargos.length; i++) {
             if (ehCoordenador && !ehCargoProfessor(cargos[i].nome)) continue;
             selectCargo.add(new Option(cargos[i].nome, cargos[i].nome));
-        }
+          }
 
-        selectCargo.value = usuario.cargo;
-    })
-    .catch(function (erro) {
-        console.log(erro);
-    });
+          selectCargo.value = usuario.cargo;
+        })
+        .catch(function (erro) {
+          console.log(erro);
+        });
 
-    document.getElementById("edit-cargo").value = usuario.cargo || "Professor";
-    document.getElementById("modal-editar").style.display = "flex";
-  }
-
-  function fecharModal() {
-    document.getElementById("modal-editar").style.display = "none";
-  }
-
-  function salvarEdicao() {
-    let id = document.getElementById("edit-id").value;
-    let nome = document.getElementById("edit-nome").value;
-    let email = document.getElementById("edit-email").value;
-    let cpf = document.getElementById("edit-cpf").value.replace(/\D/g, "");
-    let cargo = document.getElementById("edit-cargo").value;
-    let area = document.getElementById("edit-area").value;
-    let idUnidade = document.getElementById("edit-filial").value;
-    let cargoUsuarioLogado = sessionStorage.getItem("CARGO_USUARIO");
-
-    if (!nome.trim() || !email.trim() || !cpf || !cargo || !area.trim() || !idUnidade) {
-      alert("Preencha nome, e-mail, CPF, cargo, área e filial antes de salvar.");
-      return;
+      document.getElementById("edit-cargo").value = usuario.cargo || "Professor";
+      document.getElementById("modal-editar").style.display = "flex";
     }
 
-    fetch(`/professor/atualizar/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        nome,
-        email,
-        cpf,
-        cargo,
-        area,
-        idUnidade,
-        cargoUsuarioLogado,
-        nivelAcessoUsuarioLogado: sessionStorage.getItem("NIVEL_ACESSO")
-      })
-    })
-      .then(res => {
-        if (res.ok) {
-          alert("Utilizador e permissões atualizados com sucesso!");
-          fecharModal();
-          atualizarPagina();
-        } else {
-          res.text().then(texto => alert(texto));
-        }
-      })
-      .catch(err => console.error("Erro: ", err));
-  }
+    function fecharModal() {
+      document.getElementById("modal-editar").style.display = "none";
+    }
 
-  function excluirUsuario(id) {
-    if (confirm("Tem certeza de que deseja excluir este utilizador?")) {
-      fetch(`/professor/deletar/${id}`, {
-        method: "DELETE",
+    function salvarEdicao() {
+      let id = document.getElementById("edit-id").value;
+      let nome = document.getElementById("edit-nome").value;
+      let email = document.getElementById("edit-email").value;
+      let cpf = document.getElementById("edit-cpf").value.replace(/\D/g, "");
+      let cargo = document.getElementById("edit-cargo").value;
+      let area = document.getElementById("edit-area").value;
+      let idUnidade = document.getElementById("edit-filial").value;
+      let cargoUsuarioLogado = sessionStorage.getItem("CARGO_USUARIO");
+
+      if (!nome.trim() || !email.trim() || !cpf || !cargo || !area.trim() || !idUnidade) {
+        alert("Preencha nome, e-mail, CPF, cargo, área e filial antes de salvar.");
+        return;
+      }
+
+      fetch(`/professor/atualizar/${id}`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          cargoUsuarioLogado: sessionStorage.getItem("CARGO_USUARIO"),
+          nome,
+          email,
+          cpf,
+          cargo,
+          area,
+          idUnidade,
+          cargoUsuarioLogado,
           nivelAcessoUsuarioLogado: sessionStorage.getItem("NIVEL_ACESSO")
         })
       })
         .then(res => {
           if (res.ok) {
-            alert("Utilizador excluído com sucesso!");
+            alert("Utilizador e permissões atualizados com sucesso!");
+            fecharModal();
             atualizarPagina();
           } else {
-            res.text().then(texto => alert(texto || "Erro ao excluir o utilizador."));
+            res.text().then(texto => alert(texto));
           }
         })
         .catch(err => console.error("Erro: ", err));
     }
-  }
-</script>
 
-<script src="../js/controleAcesso.js"></script>
+    function excluirUsuario(id) {
+      if (confirm("Tem certeza de que deseja excluir este utilizador?")) {
+        fetch(`/professor/deletar/${id}`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            cargoUsuarioLogado: sessionStorage.getItem("CARGO_USUARIO"),
+            nivelAcessoUsuarioLogado: sessionStorage.getItem("NIVEL_ACESSO")
+          })
+        })
+          .then(res => {
+            if (res.ok) {
+              alert("Utilizador excluído com sucesso!");
+              atualizarPagina();
+            } else {
+              res.text().then(texto => alert(texto || "Erro ao excluir o utilizador."));
+            }
+          })
+          .catch(err => console.error("Erro: ", err));
+      }
+    }
+  </script>
+
+  <script src="../js/controleAcesso.js"></script>
 </body>
+
 </html>

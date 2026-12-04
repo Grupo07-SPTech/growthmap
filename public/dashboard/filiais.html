@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body onload="atualizarPagina()">
-  <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
+       <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
     <i class="fi fi-rr-menu-burger"></i>
   </button>
   <div class="sidebar">
@@ -33,10 +33,15 @@
     <div class="nav-item">
       <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
     </div>
+    <div class="nav-item">
+        <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
+    </div>
     <a href="perfilUsuario.html">
       <div class="perfil"></div>
     </a>
-    <div class="sair"><a href="../index.html">Sair</a></div>
+    <div class="sair">
+      <a href="../index.html" onclick="sessionStorage.clear()">Sair</a>
+    </div>
   </div>
 
   <div class="conteudo">

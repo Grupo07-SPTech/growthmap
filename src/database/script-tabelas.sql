@@ -179,6 +179,17 @@ CREATE TABLE cargo_modulo (
         REFERENCES modulo(id_modulo)
 );
 
+CREATE TABLE parametro_notificacao (
+    fk_empresa     INT PRIMARY KEY,
+    cadastro_ativo TINYINT NOT NULL DEFAULT 1,
+    evento_ativo   TINYINT NOT NULL DEFAULT 1,
+    areas          VARCHAR(200) NOT NULL DEFAULT 'Ciências Exatas,Ciências Naturais,Ciências Humanas,Linguagens',
+
+    CONSTRAINT fk_parametro_empresa
+        FOREIGN KEY (fk_empresa)
+        REFERENCES empresa(id)
+);
+
 INSERT INTO modulo (nome) VALUES
 ('Painel de Eventos'),
 ('Filiais'),
