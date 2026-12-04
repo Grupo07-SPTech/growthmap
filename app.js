@@ -28,6 +28,7 @@ var dashboardProfessorRouter = require("./src/routes/dashboardProfessor");
 var dashboardDiretorGeralRouter = require("./src/routes/dashboardDiretorGeral");
 var dashboardDiretorFilialRouter = require("./src/routes/dashboardDiretorFilial");
 var dashboardCoordenadorRouter = require("./src/routes/dashboardCoordenador");
+var notificacoesRouter = require("./src/routes/notificacoes");
 
 
 app.use(express.json());
@@ -49,6 +50,7 @@ app.use("/dashboardProfessor", dashboardProfessorRouter);
 app.use("/dashboardDiretorGeral", dashboardDiretorGeralRouter);
 app.use("/dashboardDiretorFilial", dashboardDiretorFilialRouter);
 app.use("/dashboardCoordenador", dashboardCoordenadorRouter);
+app.use("/notificacoes", notificacoesRouter);
 
 
 app.listen(PORTA_APP, function () {

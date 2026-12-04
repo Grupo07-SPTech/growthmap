@@ -13,7 +13,6 @@
 </head>
 
 <body>
-
   <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
     <i class="fi fi-rr-menu-burger"></i>
   </button>
@@ -36,6 +35,9 @@
     <div class="nav-item">
       <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
     </div>
+    <div class="nav-item">
+      <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
+    </div>
     <a href="perfilUsuario.html">
       <div class="perfil"></div>
     </a>
@@ -45,7 +47,6 @@
   </div>
 
   <div class="conteudo">
-    <div class="saudacao" id="saudacao"></div>
     <h1 class="titulo">Acesso <span>rápido</span></h1>
 
     <div class="busca">
@@ -61,16 +62,11 @@
       { nome: 'Painel de eventos', desc: 'Calendário de eventos proximos.', icone: 'fi-rr-calendar', href: './painelEventos.html', cor: 'vinho' },
       { nome: 'Dashboard', desc: 'Indicadores e desempenho das unidades.', icone: 'fi-rr-chart-pie-alt', href: './dashboardProfessor.html', cor: 'azul' },
       { nome: 'Usuários', desc: 'Usuários e permissões.', icone: 'fi-rr-users', href: './usuarios.html', cor: 'vinho' },
+      { nome: 'Notificações', desc: 'Configurações de notificações', icone: 'fi-rr-bell', href: './parametrizacaoNotificacoes.html', cor: 'vinho' },
       { nome: 'Configurações', desc: 'Configurações de conta', icone: 'fi-rr-settings', href: './perfilUsuario.html', cor: 'azul' }
     ];
 
-    const agora = new Date();
-    const h = agora.getHours();
-    const saud = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-    const dataTxt = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-    document.getElementById('saudacao').textContent =
-      saud + ' · ' + dataTxt.charAt(0).toUpperCase() + dataTxt.slice(1);
-
+   
     const grade = document.getElementById('grade');
 
     function renderServicos(filtro = '') {
@@ -105,9 +101,9 @@
     });
     if (overlay) {
       overlay.addEventListener('click', () => {
-      document.body.classList.add('menu-fechado');
-    });
-}
+        document.body.classList.add('menu-fechado');
+      });
+    }
   </script>
 
   <script src="../js/controleAcesso.js"></script>
