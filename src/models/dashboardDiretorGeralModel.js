@@ -13,6 +13,7 @@ function listarAnos(idEmpresa) {
     return database.executar(instrucaoSql, [idEmpresa]);
 }
 
+
 function buscarDesempenhoMunicipios(idEmpresa, ano) {
     var instrucaoSql = `
         SELECT
@@ -37,8 +38,20 @@ function buscarDesempenhoMunicipios(idEmpresa, ano) {
             WHERE id_empresa = ?
         ) rede
         JOIN municipio m ON m.co_municipio = rede.co_municipio
-        JOIN desempenho_regional dr ON dr.co_municipio = m.co_municipio AND dr.ano = ?
-        LEFT JOIN desempenho_estadual de ON de.uf = m.uf AND de.ano = dr.ano
+        JOIN desempenho_regional dr
+            ON dr.co_municipio = m.co_municipio
+            AND dr.ano = (
+                SELECT MAX(dr2.ano)
+                FROM desempenho_regional dr2
+                JOIN desempenho_estadual de2
+                    ON de2.uf = m.uf
+                    AND de2.ano = dr2.ano
+                WHERE dr2.co_municipio = m.co_municipio
+                  AND dr2.ano <= ?
+            )
+        JOIN desempenho_estadual de
+            ON de.uf = m.uf
+            AND de.ano = dr.ano
         ORDER BY m.nome_municipio ASC;
     `;
     return database.executar(instrucaoSql, [idEmpresa, ano]);
