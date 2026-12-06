@@ -1,5 +1,23 @@
 var dashboardCoordenadorModel = require("../models/dashboardCoordenadorModel");
 
+function normalizar(texto) {
+    return String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+}
+
+// Mesmo critério da dashboard do professor (ano atual e 1º/2º semestre),
+// para os dois lerem e gravarem a meta do MESMO período.
+function periodoAtual() {
+    var agora = new Date();
+    return {
+        ano: agora.getFullYear(),
+        semestre: agora.getMonth() < 6 ? 1 : 2
+    };
+}
+
 /*
  * GET /dashboardCoordenador/unidade/:idUnidade
  * Dados básicos da unidade — resolve co_municipio e id_empresa a partir da sessão.
@@ -57,6 +75,7 @@ function obterDadosDashboard(req, res) {
     }
 
     var anoAtual = Number(req.query.ano) || new Date().getFullYear();
+    var periodo = periodoAtual();
 
     /* Passo 1 — resolve co_municipio a partir do idUnidade */
     dashboardCoordenadorModel.buscarDadosUnidade(idUnidade)
@@ -76,6 +95,7 @@ function obterDadosDashboard(req, res) {
                 dashboardCoordenadorModel.buscarEventosPorMes(idUnidade, anoAtual),
                 dashboardCoordenadorModel.buscarRegistrosPorProfessor(idUnidade),
                 dashboardCoordenadorModel.buscarAtividadeRecente(idUnidade),
+                dashboardCoordenadorModel.buscarMeta(idUnidade, periodo.ano, periodo.semestre),
             ]).then(function (r) {
                 res.status(200).json({
                     unidade:          unidade,
@@ -86,6 +106,7 @@ function obterDadosDashboard(req, res) {
                     eventosPorMes:    r[4],
                     professores:      r[5],
                     atividadeRecente: r[6],
+                    metaRegistros:    Number((r[7][0] || {}).meta_eventos) || 10,
                 });
             });
         })
@@ -95,7 +116,66 @@ function obterDadosDashboard(req, res) {
         });
 }
 
+/*
+ * PUT /dashboardCoordenador/meta/:idUnidade
+ * Body: { meta: <1..999>, idUsuario: <id de quem está alterando> }
+ *
+ * Grava a meta em meta_planejamento. A dashboard do professor lê essa mesma
+ * tabela, então ela passa a mostrar a meta nova na próxima vez que carregar.
+ * Só Coordenador/Diretor da MESMA empresa da unidade podem alterar.
+ */
+function atualizarMeta(req, res) {
+    var idUnidade = Number(req.params.idUnidade);
+    var meta = Number(req.body.meta);
+    var idUsuario = Number(req.body.idUsuario);
+
+    if (!Number.isInteger(idUnidade) || idUnidade <= 0) {
+        return res.status(400).json({ mensagem: "ID de unidade inválido." });
+    }
+    if (!Number.isInteger(meta) || meta < 1 || meta > 999) {
+        return res.status(400).json({ mensagem: "A meta deve ser um número inteiro de 1 a 999." });
+    }
+    if (!Number.isInteger(idUsuario) || idUsuario <= 0) {
+        return res.status(400).json({ mensagem: "Usuário não identificado." });
+    }
+
+    Promise.all([
+        dashboardCoordenadorModel.buscarDadosUnidade(idUnidade),
+        dashboardCoordenadorModel.buscarPermissaoUsuario(idUsuario)
+    ])
+        .then(function (r) {
+            var unidades = r[0];
+            var usuarios = r[1];
+
+            if (!unidades.length) {
+                return res.status(404).json({ mensagem: "Unidade não encontrada." });
+            }
+            if (!usuarios.length) {
+                return res.status(403).json({ mensagem: "Usuário não encontrado." });
+            }
+
+            var cargo = normalizar(usuarios[0].cargo);
+            var cargoPermitido = cargo.indexOf("coordenador") === 0 || cargo.indexOf("diretor") === 0;
+            var mesmaEmpresa = Number(usuarios[0].id_empresa) === Number(unidades[0].id_empresa);
+
+            if (!cargoPermitido || !mesmaEmpresa) {
+                return res.status(403).json({ mensagem: "Seu cargo não pode alterar a meta desta unidade." });
+            }
+
+            var periodo = periodoAtual();
+            return dashboardCoordenadorModel.salvarMeta(idUnidade, periodo.ano, periodo.semestre, meta)
+                .then(function () {
+                    res.status(200).json({ meta: meta, ano: periodo.ano, semestre: periodo.semestre });
+                });
+        })
+        .catch(function (erro) {
+            console.error("Erro ao atualizar meta:", erro);
+            res.status(500).json({ mensagem: erro.sqlMessage || "Não foi possível salvar a meta." });
+        });
+}
+
 module.exports = {
+    atualizarMeta,
     buscarUnidade,
     listarUnidades,
     obterDadosDashboard,
