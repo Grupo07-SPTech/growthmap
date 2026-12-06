@@ -13,77 +13,46 @@
     <link rel="stylesheet" href="./css/dashboardCoordenador.css">
     <link rel="icon" href="../assets/logo/logos-sem-fundo/logo_com_escrita_all-branco.png">
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-    <style>
-        /* Seletor de filial (canto superior direito) */
-        .seletor-unidade { position: relative; }
-        .seletor-btn {
-            display: inline-flex; align-items: center; gap: 6px;
-            background: #f5ebef; color: #7a1f3d;
-            border: 1px solid rgba(122, 31, 61, 0.25); border-radius: 12px;
-            padding: 10px 14px; font: 600 13px 'Poppins', sans-serif; cursor: pointer;
-            transition: background .15s;
-        }
-        .seletor-btn:hover { background: #efdce3; }
-        .seletor-seta { font-size: 14px; display: flex; transition: transform .2s; }
-        .seletor-unidade.aberto .seletor-seta { transform: rotate(180deg); }
-        .unidades-painel {
-            display: none; position: absolute; top: calc(100% + 8px); right: 0;
-            width: min(320px, 85vw); max-height: 340px; overflow-y: auto;
-            background: #fff; border-radius: 14px; padding: 12px;
-            border: 1px solid rgba(122, 31, 61, 0.12);
-            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18); z-index: 60;
-        }
-        .seletor-unidade.aberto .unidades-painel { display: block; }
-        .unidades-titulo { color: #7a1f3d; font: 600 13px 'Poppins', sans-serif; padding: 4px 8px 10px; }
-        .unidade-item {
-            display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left;
-            border: none; background: none; padding: 10px 12px; border-radius: 10px;
-            cursor: pointer; font-family: 'Poppins', sans-serif;
-        }
-        .unidade-item:hover { background: #f5ebef; }
-        .unidade-item.ativa { background: #f5ebef; box-shadow: inset 0 0 0 1px #7a1f3d; }
-        .unidade-item strong { color: #7a1f3d; font-size: 13px; font-weight: 600; }
-        .unidade-item span { color: #666; font-size: 12px; }
-        .unidades-vazio { color: #888; font: 400 13px 'Poppins', sans-serif; margin: 0; padding: 8px; }
-    </style>
 </head>
 
 <body>
     <script src="/js/relatorios.js"></script>
 
     <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
-        <i class="fi fi-rr-menu-burger"></i>
-    </button>
+    <i class="fi fi-rr-menu-burger"></i>
+  </button>
+  <div class="sidebar">
+    <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo">
+    <div class="nav-indicador" id="nav-indicador"></div>
 
-    <!-- ── Sidebar ──────────────────────────────────────────────────── -->
-    <div class="sidebar">
-        <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo Growth Map">
-        <div class="nav-indicador" id="nav-indicador"></div>
-        <div class="nav-item">
-            <a href="./acessoRapido.html"><i class="fi fi-rr-apps"></i></a>
-        </div>
-        <div class="nav-item">
-            <a href="./painelEventos.html"><i class="fi fi-rr-calendar"></i></a>
-        </div>
-        <div class="nav-item">
-            <a href="./filiais.html"><i class="fi fi-rr-home"></i></a>
-        </div>
-        <div class="nav-item ativo">
-            <a href="./dashboardCoordenador.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
-        </div>
-        <div class="nav-item">
-            <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
-        </div>
-        <a href="perfilUsuario.html">
-            <div class="perfil"></div>
-        </a>
-        <div class="sair"><a href="../index.html">Sair</a></div>
+    <div class="nav-item">
+      <a href="./acessoRapido.html"><i class="fi fi-rr-apps"></i></a>
     </div>
+    <div class="nav-item">
+      <a href="./painelEventos.html"><i class="fi fi-rr-calendar"></i></a>
+    </div>
+    <div class="nav-item">
+      <a href="./filiais.html"><i class="fi fi-rr-home"></i></a>
+    </div>
+    <div class="nav-item ativo">
+      <a href="./dashboardCoordenador.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
+    </div>
+    <div class="nav-item">
+      <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
+    </div>
+    <div class="nav-item">
+        <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
+    </div>
+    <a href="perfilUsuario.html">
+      <div class="perfil"></div>
+    </a>
+    <div class="sair">
+      <a href="../index.html" onclick="sessionStorage.clear()">Sair</a>
+    </div>
+  </div>
 
-    <!-- ── Conteúdo principal ───────────────────────────────────────── -->
-    <div class="conteudo">
+    <main class="conteudo diretor-dashboard">
 
-        <!-- Botão de download de relatório (sem função por enquanto) -->
         <div class="barra-relatorio">
             <button class="btn-relatorio" onclick="baixarRelatorio('coordenador')" id="btn-baixar-relatorio"
                 type="button">
@@ -91,37 +60,47 @@
             </button>
         </div>
 
-        <div class="upper">
-            <div class="text_upper">
-                <div class="upper-title">Olá, coordenador!</div>
-                <div class="upper-subtitle">
-                    Acompanhe a evolução do ENEM no município da sua unidade.
-                </div>
+        <header class="dash-header">
+            <div class="dash-title">
+                <span class="eyebrow">Growth Map · Visão da coordenação</span>
+                <h1>Dashboard do Coordenador</h1>
+                <p>Acompanhe a evolução do ENEM no município da sua unidade e o ritmo de registros da equipe.</p>
             </div>
 
-            <div class="seletor-unidade" id="seletor-unidade">
-                <button type="button" class="card_upper seletor-btn" id="btn-unidades"
-                    aria-haspopup="true" aria-expanded="false" title="Trocar de filial">
-                    <i class="fi fi-rr-home" style="font-size:13px;"></i>
-                    <span id="badge-unidade">Carregando...</span>
-                    <i class="fi fi-rr-angle-small-down seletor-seta"></i>
-                </button>
-                <div class="unidades-painel" id="unidades-painel" role="dialog" aria-label="Selecionar filial">
-                    <div class="unidades-titulo">Selecionar filial</div>
-                    <div id="unidades-lista"><p class="unidades-vazio">Carregando filiais...</p></div>
+            <div class="dash-controls">
+                <div class="filter-group">
+                    <label for="btn-unidades">Unidade</label>
+                    <div class="seletor-unidade" id="seletor-unidade">
+                        <button type="button" class="seletor-btn" id="btn-unidades" aria-haspopup="true"
+                            aria-expanded="false" title="Trocar de filial">
+                            <i class="fi fi-rr-home"></i>
+                            <span id="badge-unidade">Carregando...</span>
+                            <i class="fi fi-rr-angle-small-down seletor-seta"></i>
+                        </button>
+                        <div class="unidades-painel" id="unidades-painel" role="dialog" aria-label="Selecionar filial">
+                            <div class="unidades-titulo">Selecionar filial</div>
+                            <div id="unidades-lista">
+                                <p class="unidades-vazio">Carregando filiais...</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
+        </header>
+
+        <div class="info-banner">
+            <i class="fi fi-rr-info"></i>
+            <span id="texto-municipio">As notas do ENEM representam o município da unidade selecionada, não os alunos
+                da unidade.</span>
         </div>
 
-        <!-- ── KPIs ─────────────────────────────────────────────────── -->
-        <div class="kpis">
+        <section class="kpi-grid" aria-label="Indicadores principais da unidade">
 
-            <!-- KPI 1: Área mais fraca -->
-            <div class="conteudo_kpis">
+            <article class="kpi-card warning">
                 <span class="info-tip" tabindex="0"
                     data-tip="Área do ENEM com a menor média no município da unidade, comparada à média do estado. Indica onde reforçar as aulas.">?</span>
-                <span class="kpi-label">Área mais fraca — foco das aulas</span>
-                <span class="kpi-destaque" id="kpi-area-fraca">—</span>
+                <span class="kpi-title">ÁREA MAIS FRACA</span>
+                <strong class="kpi-value" id="kpi-area-fraca">—</strong>
                 <div class="kpi-comparativo">
                     <span class="kpi-comp-item">
                         <span class="kpi-comp-label">Município</span>
@@ -134,13 +113,12 @@
                     </span>
                 </div>
                 <span class="kpi-diff" id="kpi-diff-area">Carregando dados...</span>
-            </div>
+            </article>
 
-            <!-- KPI 2: Variação da média geral 2024 → 2025 -->
-            <div class="conteudo_kpis">
+            <article class="kpi-card">
                 <span class="info-tip" tabindex="0"
                     data-tip="Média geral do ENEM no município da unidade em 2024 e 2025, com a variação em pontos entre os anos.">?</span>
-                <span class="kpi-label">Média geral ENEM — município</span>
+                <span class="kpi-title">MÉDIA GERAL ENEM</span>
                 <div class="kpi-comparativo">
                     <span class="kpi-comp-item">
                         <span class="kpi-comp-label" id="kpi-ano-anterior-label">2024</span>
@@ -153,18 +131,15 @@
                     </span>
                 </div>
                 <span class="kpi-diff" id="kpi-variacao">Carregando dados...</span>
-            </div>
+            </article>
 
-            <!-- KPI 3: Registros no painel -->
-            <div class="conteudo_kpis">
+            <article class="kpi-card">
                 <span class="info-tip" tabindex="0"
                     data-tip="Quantidade de registros de eventos no painel em relação à meta mensal definida para a unidade.">?</span>
-                <span class="kpi-label">Registros no painel</span>
-                <span class="kpi-destaque">
-                    <span id="kpi-registros-atual">0</span>
-                    <span style="font-size:13px;color:#555;font-weight:600;"> / meta <span
-                            id="meta-valor">10</span></span>
-                </span>
+                <span class="kpi-title">REGISTROS NO PAINEL</span>
+                <strong class="kpi-value">
+                    <span id="kpi-registros-atual">0</span><small> / meta <span id="meta-valor">10</span></small>
+                </strong>
                 <div class="kpi-progress-wrap">
                     <div class="kpi-progress-bar">
                         <div class="kpi-progress-fill" id="meta-barra" style="width:0%;"></div>
@@ -172,92 +147,88 @@
                     <span class="kpi-progress-pct" id="meta-pct">0% da meta</span>
                 </div>
                 <span class="kpi-diff" id="meta-faltam">Carregando...</span>
-                <button class="kpi-meta-btn" id="btn-abrir-meta">✏️ Definir meta</button>
-            </div>
+                <button class="kpi-meta-btn" id="btn-abrir-meta" type="button">
+                    <i class="fi fi-rr-pencil"></i> Definir meta
+                </button>
+            </article>
 
-        </div>
+        </section>
 
-        <!-- ── Modal: definir meta ──────────────────────────────────── -->
         <div class="meta-overlay" id="meta-overlay">
             <div class="meta-modal">
                 <h3>Definir meta de registros</h3>
                 <p>Quantos registros são a meta mensal?</p>
                 <input type="number" id="meta-input" min="1" max="999" placeholder="Ex.: 20">
                 <div class="meta-modal-actions">
-                    <button class="meta-btn-cancelar" id="btn-fechar-meta">Cancelar</button>
-                    <button class="meta-btn-salvar" id="btn-salvar-meta">Salvar</button>
+                    <button class="meta-btn-cancelar" id="btn-fechar-meta" type="button">Cancelar</button>
+                    <button class="meta-btn-salvar" id="btn-salvar-meta" type="button">Salvar</button>
                 </div>
             </div>
         </div>
 
-        <!-- ── Linha 1: Evolução ENEM + Eventos por Mês ─────────────── -->
-        <div class="graficos-row">
+        <section class="coord-grid">
 
-            <div class="evolucao_medias">
+            <article class="chart-card">
                 <span class="info-tip" tabindex="0"
                     data-tip="Média anual do ENEM no município (2024 e 2025) na área de conhecimento selecionada nos botões.">?</span>
-                <div class="evolucao_medias_text">
-                    <div class="evolucao_header">
-                        <i class="fi fi-rr-chart-line-up"></i>
-                        <h3>Evolução das Médias do ENEM — Município da Unidade</h3>
-                    </div>
-                    <p class="evolucao_desc">Médias anuais do ENEM no município (2024 e 2025) por área de conhecimento.
-                    </p>
+                <div class="chart-header">
+                    <h2>Evolução das médias do ENEM</h2>
+                    <p>Médias anuais do município da unidade (2024 e 2025) por área do conhecimento.</p>
                 </div>
-                <div class="button_pai">
-                    <button class="evolucao_medias_button ativo" data-campo="media_cn"
+                <div class="view-switch chips" role="group" aria-label="Área do conhecimento">
+                    <button type="button" class="view-button evolucao_medias_button ativo" data-campo="media_cn"
                         data-nome="C.Natureza">C.Natureza</button>
-                    <button class="evolucao_medias_button" data-campo="media_ch"
+                    <button type="button" class="view-button evolucao_medias_button" data-campo="media_ch"
                         data-nome="C.Humanas">C.Humanas</button>
-                    <button class="evolucao_medias_button" data-campo="media_lc"
+                    <button type="button" class="view-button evolucao_medias_button" data-campo="media_lc"
                         data-nome="Linguagens">Linguagens</button>
-                    <button class="evolucao_medias_button" data-campo="media_mt"
+                    <button type="button" class="view-button evolucao_medias_button" data-campo="media_mt"
                         data-nome="Matemática">Matemática</button>
-                    <button class="evolucao_medias_button" data-campo="media_redacao"
+                    <button type="button" class="view-button evolucao_medias_button" data-campo="media_redacao"
                         data-nome="Redação">Redação</button>
                 </div>
                 <div id="chart"></div>
-            </div>
+            </article>
 
-            <div class="acompanhamento">
+            <article class="chart-card">
                 <span class="info-tip" tabindex="0"
                     data-tip="Número de eventos registrados em cada mês do ano atual na unidade.">?</span>
-                <div class="card-header">
-                    <h3>Painel de Acompanhamento de Registro de Eventos</h3>
+                <div class="chart-header">
+                    <h2>Registros de eventos por mês</h2>
+                    <p>Painel de acompanhamento dos registros em <span id="label-ano-eventos">2026</span>.</p>
                 </div>
-                <p class="card-descricao">Registros de eventos por mês em <span id="label-ano-eventos">2026</span>.</p>
                 <div id="chartA"></div>
-            </div>
+            </article>
 
-        </div>
+        </section>
 
-        <!-- ── Linha 2: Registros por Professor + Atividade Recente ─── -->
-        <div class="dashboard-2_pai">
+        <section class="coord-grid">
 
-            <div class="equipe">
+            <article class="chart-card">
                 <span class="info-tip" tabindex="0"
                     data-tip="Quantidade de registros feitos no painel por cada professor da unidade.">?</span>
-                <div class="card-header">
-                    <h3>Registros por Professor</h3>
+                <div class="chart-header">
+                    <h2>Registros por professor</h2>
+                    <p>Quantidade de registros no painel por professor da unidade.</p>
                 </div>
-                <p class="card-descricao">Quantidade de registros no painel por professor da unidade.</p>
                 <div id="chartProfessores"></div>
-            </div>
+            </article>
 
-            <div class="card-atividade">
+            <article class="chart-card">
                 <span class="info-tip" tabindex="0"
                     data-tip="Últimos registros feitos pelos professores da unidade, com a área e o tempo decorrido.">?</span>
-                <div class="card-header">
-                    <h3>Atividade Recente</h3>
+                <div class="chart-header">
+                    <h2>Atividade recente</h2>
+                    <p>Últimos registros feitos pela equipe da unidade.</p>
                 </div>
                 <div class="lista-atividade" id="lista-atividade">
                     <p style="color:#aaa;font-size:13px;">Carregando atividades...</p>
                 </div>
-            </div>
+            </article>
 
-        </div>
+        </section>
 
-    </div><!-- /conteudo -->
+    </main>
 
     <script src="../js/menu.js"></script>
     <script src="../js/modais.js"></script>
@@ -277,6 +248,16 @@
             var unidadeAtual = null;
 
             var professoresCache = [];
+
+            /* ── Meta persiste no localStorage por unidade ───────────────── */
+            function chaveMetaLocal(id) { return 'meta_coordenador_' + id; }
+            function carregarMetaLocal(id) {
+                var v = localStorage.getItem(chaveMetaLocal(id));
+                return v ? parseInt(v, 10) : 10;
+            }
+            function salvarMetaLocal(id, valor) {
+                localStorage.setItem(chaveMetaLocal(id), String(valor));
+            }
 
             /* ── Helpers ─────────────────────────────────────────────────── */
             function $(id) { return document.getElementById(id); }
@@ -338,7 +319,7 @@
             /* ── Gráfico 2: Eventos por Mês (linha) ──────────────────────── */
             var chartEventos = new ApexCharts($('chartA'), {
                 chart: {
-                    type: 'line', height: 300, zoom: { enabled: false },
+                    type: 'line', height: 340, zoom: { enabled: false },
                     toolbar: { show: false }, fontFamily: 'Poppins, sans-serif'
                 },
                 series: [{ name: 'Registros', data: new Array(12).fill(0) }],
@@ -502,42 +483,13 @@
             $('btn-fechar-meta') && $('btn-fechar-meta').addEventListener('click', function () {
                 fecharModal('meta-overlay');
             });
-            $('btn-salvar-meta') && $('btn-salvar-meta').addEventListener('click', async function () {
+            $('btn-salvar-meta') && $('btn-salvar-meta').addEventListener('click', function () {
                 var val = parseInt(($('meta-input') || {}).value, 10);
-                if (!val || val < 1 || val > 999) {
-                    alert('Informe uma meta de 1 a 999.');
-                    return;
-                }
-                if (!unidadeAtual) return;
-
-                var botao = $('btn-salvar-meta');
-                botao.disabled = true;
-
-                try {
-                    /* grava no banco: a dashboard do professor lê esta mesma meta */
-                    var res = await fetch('/dashboardCoordenador/meta/' + unidadeAtual.id, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            meta: val,
-                            idUsuario: Number(sessionStorage.getItem('ID_USUARIO'))
-                        })
-                    });
-
-                    if (!res.ok) {
-                        var err = await res.json().catch(function () { return {}; });
-                        throw new Error(err.mensagem || 'Não foi possível salvar a meta.');
-                    }
-
-                    metaAtual = val;
-                    renderizarMeta();
-                    fecharModal('meta-overlay');
-                } catch (erro) {
-                    console.error('[dashboardCoordenador] Erro ao salvar meta:', erro);
-                    alert(erro.message || 'Não foi possível salvar a meta.');
-                } finally {
-                    botao.disabled = false;
-                }
+                if (!val || val < 1) return;
+                metaAtual = val;
+                if (unidadeAtual) salvarMetaLocal(unidadeAtual.id, val);
+                renderizarMeta();
+                fecharModal('meta-overlay');
             });
             $('meta-overlay') && $('meta-overlay').addEventListener('click', function (e) {
                 if (e.target === this) fecharModal('meta-overlay');
@@ -574,6 +526,9 @@
                     if (unidadeAtual) {
                         setText('badge-unidade',
                             unidadeAtual.nome + ' — ' + unidadeAtual.nome_municipio + '/' + unidadeAtual.uf);
+                        setText('texto-municipio',
+                            'As notas do ENEM representam ' + unidadeAtual.nome_municipio +
+                            ' (' + unidadeAtual.uf + '), não os alunos da unidade.');
                     }
 
                     /* KPI 1 */
@@ -584,7 +539,7 @@
 
                     /* KPI 3 */
                     registrosAtuais = d.totalRegistros || 0;
-                    metaAtual = Number(d.metaRegistros) || 10;
+                    metaAtual = carregarMetaLocal(idUnidade);
                     renderizarMeta();
 
                     /* Gráfico 1 */
