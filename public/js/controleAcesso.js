@@ -61,9 +61,10 @@ function moduloDaPagina(pagina) {
     return "";
 }
 
+// Coordenador cadastra/gerencia professores: precisa da lista E do formulário de cadastro
 function coordenadorGerenciaUsuarios(pagina) {
     return ehCoordenador() &&
-        (pagina == "usuarios.html" || pagina == "permissoes.html");
+        (pagina == "usuarios.html" || pagina == "cadastroUsuario.html" || pagina == "permissoes.html");
 }
 
 function diretorGeralAcessaDashboard(pagina) {
@@ -184,6 +185,7 @@ function aplicarAcesso(modulos) {
         }
     }
 
+    mostrarSidebar();
     reposicionarIndicadorMenu();
 }
 
@@ -196,7 +198,24 @@ function reposicionarIndicadorMenu() {
     }
 }
 
+// Esconde os ícones da sidebar até as permissões serem aplicadas (evita o "pisca")
+function esconderSidebarAteAplicar() {
+    var estilo = document.createElement("style");
+    estilo.id = "estilo-acesso-pendente";
+    estilo.textContent = ".sidebar .nav-item { visibility: hidden; }";
+    document.head.appendChild(estilo);
+}
+
+function mostrarSidebar() {
+    var estilo = document.getElementById("estilo-acesso-pendente");
+    if (estilo) {
+        estilo.remove();
+    }
+}
+
 function carregarAcesso() {
+    esconderSidebarAteAplicar();
+
     if (!cargoLogado || !sessionStorage.getItem("ID_EMPRESA")) {
         window.location = "../login.html";
         return;
