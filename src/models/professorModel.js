@@ -4,18 +4,14 @@ function cadastrar(nome, email, senha, cargo, area, idUnidade, cpf) {
     var instrucaoSql = `
         INSERT INTO usuario
         (nome, email, senha, fk_cargo, id_unidade, cpf, area_atuacao)
-            VALUES (
-            '${nome}',
-            '${email}',
-            '${senha}',
-            (SELECT id_cargo FROM cargo WHERE nome = '${cargo}' LIMIT 1),
-            ${idUnidade},
-            '${cpf}',
-            '${area}'
+        VALUES (
+            ?, ?, ?,
+            (SELECT id_cargo FROM cargo WHERE nome = ? LIMIT 1),
+            ?, ?, ?
         );
     `;
-    console.log("Executando: " + instrucaoSql);
-    return database.executar(instrucaoSql);
+    // area pode ser null (coordenador/diretor não têm área de atuação)
+    return database.executar(instrucaoSql, [nome, email, senha, cargo, idUnidade, cpf, area]);
 }
 
 function listarPorEmpresa(idEmpresa) {
@@ -59,22 +55,16 @@ function buscarCargoPorUsuario(id) {
 
 function atualizar(id, nome, email, cpf, cargo, area, idUnidade) {
     var instrucaoSql = `
-        UPDATE usuario 
-        SET nome = '${nome}', 
-            email = '${email}', 
-            cpf = '${cpf}', 
-            fk_cargo = (
-                SELECT id_cargo
-                FROM cargo
-                WHERE nome = '${cargo}'
-                LIMIT 1
-            ), 
-            area_atuacao = '${area}', 
-            id_unidade = ${idUnidade} 
-        WHERE id = ${id};
+        UPDATE usuario
+        SET nome = ?,
+            email = ?,
+            cpf = ?,
+            fk_cargo = (SELECT id_cargo FROM cargo WHERE nome = ? LIMIT 1),
+            area_atuacao = ?,
+            id_unidade = ?
+        WHERE id = ?;
     `;
-    console.log("Executando: " + instrucaoSql);
-    return database.executar(instrucaoSql);
+    return database.executar(instrucaoSql, [nome, email, cpf, cargo, area, idUnidade, id]);
 }
 
 function deletar(id) {
