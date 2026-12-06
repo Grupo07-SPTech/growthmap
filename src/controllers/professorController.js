@@ -1,4 +1,5 @@
 var professorModel = require("../models/professorModel");
+var permissaoModel = require("../models/permissaoModel");
 var notificacaoService = require("../services/notificacaoService");
 var sessaoEventos = require("../sessaoEventos");
 
@@ -51,6 +52,26 @@ async function buscarUsuarioDaEmpresa(idUsuario, idEmpresa, res) {
     }
 }
 
+async function buscarCargoDaEmpresa(idCargo, idEmpresa, res) {
+    var id = Number(idCargo);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        res.status(400).send("Selecione um cargo válido.");
+        return;
+    }
+
+    try {
+        var [cargo] = await permissaoModel.buscarPorId(id, idEmpresa);
+        if (!cargo) {
+            res.status(400).send("Selecione um cargo da sua empresa.");
+            return;
+        }
+        return cargo;
+    } catch (erro) {
+        console.log(erro);
+        res.status(500).send("Não foi possível buscar o cargo.");
+    }
+}
+
 async function cadastrar(req, res) {
     var gestao = await autorizarGestao(req, res);
     if (!gestao) return;
@@ -58,13 +79,14 @@ async function cadastrar(req, res) {
     var nome = req.body.nome;
     var email = req.body.email;
     var cpf = req.body.cpf;
-    var cargo = campoValido(req.body.cargo) ? req.body.cargo.trim() : "Professor";
+    var cargo = await buscarCargoDaEmpresa(req.body.idCargo, gestao.idEmpresa, res);
+    if (!cargo) return;
     var area = req.body.area;
     var idUnidade = Number(req.body.idUnidade);
     var senha = req.body.senha;
 
     // Área de atuação só é obrigatória para professores (coordenador/diretor não têm área)
-    var exigeArea = ehProfessor(cargo);
+    var exigeArea = ehProfessor(cargo.nome);
 
     if (!campoValido(nome) || !campoValido(email) || !campoValido(cpf) || (exigeArea && !campoValido(area)) ||
         !Number.isSafeInteger(idUnidade) || idUnidade <= 0 || !campoValido(senha)) {
@@ -76,7 +98,7 @@ async function cadastrar(req, res) {
     if (gestao.ehCoordenador && !exigeArea) {
         return res.status(403).send("Coordenadores só podem cadastrar professores.");
     }
-    if (cargo.toLocaleLowerCase("pt-BR") === "diretor geral") {
+    if (cargo.nome.trim().toLocaleLowerCase("pt-BR") === "diretor geral") {
         return res.status(400).send("O acesso de Diretor Geral pertence à conta empresa.");
     }
 
@@ -132,24 +154,24 @@ async function atualizar(req, res) {
     var nome = req.body.nome;
     var email = req.body.email;
     var cpf = req.body.cpf;
-    var cargo = req.body.cargo;
+    var cargo = await buscarCargoDaEmpresa(req.body.idCargo, gestao.idEmpresa, res);
+    if (!cargo) return;
     var area = req.body.area;
     var idUnidade = Number(req.body.idUnidade);
 
-    if (!campoValido(nome) || !campoValido(email) || !campoValido(cpf) || !campoValido(cargo) ||
-        (ehProfessor(cargo) && !campoValido(area)) || !Number.isSafeInteger(idUnidade) || idUnidade <= 0) {
+    if (!campoValido(nome) || !campoValido(email) || !campoValido(cpf) ||
+        (ehProfessor(cargo.nome) && !campoValido(area)) || !Number.isSafeInteger(idUnidade) || idUnidade <= 0) {
         return res.status(400).send("Campos obrigatórios ausentes para atualização.");
     }
 
-    cargo = cargo.trim();
-    if (gestao.ehCoordenador && (!ehProfessor(usuario.cargo) || !ehProfessor(cargo))) {
+    if (gestao.ehCoordenador && (!ehProfessor(usuario.cargo) || !ehProfessor(cargo.nome))) {
         return res.status(403).send("Coordenadores só podem editar professores e atribuir cargos de professor.");
     }
-    if (cargo !== usuario.cargo && cargo.toLocaleLowerCase("pt-BR") === "diretor geral") {
+    if (cargo.id_cargo !== usuario.fk_cargo && cargo.nome.trim().toLocaleLowerCase("pt-BR") === "diretor geral") {
         return res.status(400).send("O acesso de Diretor Geral pertence à conta empresa.");
     }
 
-    var areaFinal = ehProfessor(cargo) ? area.trim() : null;
+    var areaFinal = ehProfessor(cargo.nome) ? area.trim() : null;
     professorModel.atualizar(usuario, nome, email, cpf, cargo, areaFinal, idUnidade, gestao.idEmpresa)
         .then(resultado => {
             if (resultado.affectedRows === 0) {

@@ -4,14 +4,13 @@ function cadastrar(nome, email, senha, cargo, area, idUnidade, cpf, idEmpresa) {
     var instrucaoSql = `
         INSERT INTO usuario
         (nome, email, senha, fk_cargo, id_unidade, cpf, area_atuacao)
-        SELECT ?, ?, ?,
-            (SELECT id_cargo FROM cargo WHERE nome = ? LIMIT 1),
-            un.id, ?, ?
+        SELECT ?, ?, ?, c.id_cargo, un.id, ?, ?
         FROM unidade un
+        JOIN cargo c ON c.id_cargo = ? AND c.fk_empresa = un.id_empresa AND c.nome = ?
         WHERE un.id = ? AND un.id_empresa = ?;
     `;
     // area pode ser null (coordenador/diretor não têm área de atuação)
-    return database.executar(instrucaoSql, [nome, email, senha, cargo, cpf, area, idUnidade, idEmpresa]);
+    return database.executar(instrucaoSql, [nome, email, senha, cpf, area, cargo.id_cargo, cargo.nome, idUnidade, idEmpresa]);
 }
 
 function listarPorEmpresa(idEmpresa) {
@@ -21,6 +20,7 @@ function listarPorEmpresa(idEmpresa) {
             u.nome,
             u.email,
             u.cpf,
+            u.fk_cargo,
             c.nome AS cargo,
             u.area_atuacao,
             un.nome AS nome_unidade,
@@ -62,25 +62,29 @@ function atualizar(usuario, nome, email, cpf, cargo, area, idUnidade, idEmpresa)
     var instrucaoSql = `
         UPDATE usuario u
         JOIN unidade un ON un.id = ? AND un.id_empresa = ?
+        JOIN cargo novo ON novo.id_cargo = ? AND novo.fk_empresa = un.id_empresa AND novo.nome = ?
+        JOIN cargo atual ON atual.id_cargo = u.fk_cargo AND atual.nome = ?
         SET u.nome = ?,
             u.email = ?,
             u.cpf = ?,
-            u.fk_cargo = IF(? = ?, u.fk_cargo, (SELECT id_cargo FROM cargo WHERE nome = ? LIMIT 1)),
+            u.fk_cargo = novo.id_cargo,
             u.area_atuacao = ?,
             u.id_unidade = un.id
         WHERE u.id = ? AND u.fk_cargo = ? AND u.id_unidade = ?;
     `;
     return database.executar(instrucaoSql, [
-        idUnidade, idEmpresa, nome, email, cpf, cargo, usuario.cargo, cargo, area,
+        idUnidade, idEmpresa, cargo.id_cargo, cargo.nome, usuario.cargo, nome, email, cpf, area,
         usuario.id, usuario.fk_cargo, usuario.id_unidade
     ]);
 }
 
 function deletar(usuario) {
     var instrucaoSql = `
-        DELETE FROM usuario WHERE id = ? AND fk_cargo = ? AND id_unidade = ?;
+        DELETE u FROM usuario u
+        JOIN cargo c ON c.id_cargo = u.fk_cargo AND c.nome = ?
+        WHERE u.id = ? AND u.fk_cargo = ? AND u.id_unidade = ?;
     `;
-    return database.executar(instrucaoSql, [usuario.id, usuario.fk_cargo, usuario.id_unidade]);
+    return database.executar(instrucaoSql, [usuario.cargo, usuario.id, usuario.fk_cargo, usuario.id_unidade]);
 }
 
 module.exports = {

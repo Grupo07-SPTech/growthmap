@@ -39,7 +39,12 @@ CREATE TABLE unidade (
 CREATE TABLE cargo (
     id_cargo INT PRIMARY KEY AUTO_INCREMENT,
     nome VARCHAR(100) NOT NULL,
-    nivel_acesso VARCHAR(30) NOT NULL
+    nivel_acesso VARCHAR(30) NOT NULL,
+    fk_empresa INT NOT NULL,
+
+    CONSTRAINT fk_cargo_empresa
+        FOREIGN KEY (fk_empresa)
+        REFERENCES empresa(id)
 );
 
 CREATE TABLE usuario (
@@ -195,16 +200,3 @@ INSERT INTO modulo (nome) VALUES
 ('Filiais'),
 ('Gráficos / Dashboard'),
 ('Gerenciamento de Usuários');
-
-INSERT INTO cargo (nome, nivel_acesso) VALUES
-('Diretor Geral', 'Administrativo'),
-('Coordenador', 'Operacional'),
-('Professor', 'Operacional');
-
-INSERT INTO cargo_modulo (fk_cargo, fk_modulo)
-SELECT cargo.id_cargo, modulo.id_modulo
-FROM cargo
-CROSS JOIN modulo
-WHERE cargo.nome = 'Diretor Geral'
-   OR (cargo.nome = 'Coordenador' AND modulo.nome IN ('Painel de Eventos', 'Filiais', 'Gráficos / Dashboard'))
-   OR (cargo.nome = 'Professor' AND modulo.nome IN ('Painel de Eventos', 'Filiais'));

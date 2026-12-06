@@ -161,7 +161,9 @@
       let cpf = document.getElementById("p-cpf").value.replace(/\D/g, "");
       let area = document.getElementById("p-area").value;
       let idUnidade = document.getElementById("p-filial").value;
-      var cargo = document.getElementById("p-cargo").value;
+      var selectCargo = document.getElementById("p-cargo");
+      var idCargo = selectCargo.value;
+      var nomeCargo = selectCargo.selectedOptions[0]?.text;
       var senha = document.getElementById("p-senha").value;
 
       fetch("/professor/cadastrar", {
@@ -176,13 +178,13 @@
           cpf: cpf,
           area: cargoSelecionadoEhProfessor() ? area : null,
           idUnidade: idUnidade,
-          cargo: cargo,
+          idCargo: idCargo,
           senha: senha
         }),
       })
         .then(function (resposta) {
           if (resposta.ok) {
-            document.getElementById("modal-sucesso-cargo").textContent = cargo;
+            document.getElementById("modal-sucesso-cargo").textContent = nomeCargo;
             document.getElementById("modal-cadastro-sucesso").style.display = "flex";
           } else {
             if (resposta.status === 401) window.location.href = "../login.html";
@@ -211,7 +213,8 @@
     }
 
     function cargoSelecionadoEhProfessor() {
-      return normalizarTexto(document.getElementById("p-cargo").value).indexOf("professor") === 0;
+      let opcao = document.getElementById("p-cargo").selectedOptions[0];
+      return normalizarTexto(opcao?.text).indexOf("professor") === 0;
     }
 
     // Área de atuação só existe (e só é obrigatória) para o cargo Professor
@@ -229,7 +232,9 @@
     }
 
     function carregarCargos() {
-      fetch("/permissoes/cargos")
+      fetch("/permissoes/cargos", {
+        headers: { Authorization: "Bearer " + tokenGestao }
+      })
         .then(function (resposta) {
           if (!resposta.ok) throw new Error("Não foi possível carregar os cargos.");
           return resposta.json();
@@ -247,7 +252,7 @@
               continue;
             }
 
-            select.add(new Option(cargos[i].nome, cargos[i].nome));
+            select.add(new Option(cargos[i].nome, cargos[i].id_cargo));
           }
 
           // com um único cargo possível, já deixa selecionado

@@ -2,10 +2,9 @@ var modal = document.getElementById("modal-permissao");
 var form = document.getElementById("form-permissao");
 var tabela = document.getElementById("tabela-permissoes-corpo");
 var cargoLogado = sessionStorage.getItem("CARGO_USUARIO") || "";
-var perfil = cargoLogado.trim().toLocaleLowerCase("pt-BR");
-var ehDiretor = perfil === "diretor" || perfil === "diretor geral";
-var prefixoPermitido = ehDiretor ? "coordenador" : perfil === "coordenador" ? "professor" : null;
-var descricaoPermitida = ehDiretor ? "coordenadores" : "professores";
+var ehDiretor = sessionStorage.getItem("TIPO_CONTA") === "empresa";
+var podeGerenciar = ehDiretor || normalizar(cargoLogado).startsWith("coordenador");
+var tokenPermissoes = sessionStorage.getItem("TOKEN_GESTAO") || sessionStorage.getItem("TOKEN_EVENTOS");
 
 var cargos = [];
 var idEditando = null;
@@ -15,35 +14,43 @@ function normalizar(texto) {
 }
 
 function podeGerenciarCargo(nome) {
-    var nomeNormalizado = normalizar(nome);
+    return ehDiretor || (podeGerenciar && normalizar(nome).startsWith("professor"));
+}
 
-    if (!prefixoPermitido) return false;
-    if (prefixoPermitido === "professor") {
-        return nomeNormalizado.indexOf("professor") === 0 || nomeNormalizado.indexOf("professora") === 0;
+async function requisitarPermissoes(caminho, opcoes = {}) {
+    var resposta = await fetch(caminho, {
+        ...opcoes,
+        headers: { ...opcoes.headers, Authorization: "Bearer " + tokenPermissoes }
+    });
+    if (resposta.status === 401) {
+        window.location = "../login.html";
     }
-    return nomeNormalizado.indexOf(prefixoPermitido) === 0 || nomeNormalizado.indexOf("coordenadora") === 0;
+    if (!resposta.ok) {
+        throw new Error(await resposta.text());
+    }
+    return resposta;
 }
 
 function configurarTela() {
     var botaoNovo = document.getElementById("btn-abrir-modal");
     var orientacao = document.getElementById("orientacao-cargos");
 
-    if (!prefixoPermitido) {
+    if (!podeGerenciar) {
         botaoNovo.style.display = "none";
         orientacao.textContent = "Seu cargo não pode gerenciar cargos nesta tela.";
         tabela.innerHTML = '<tr><td colspan="4">Não há cargos disponíveis para gerenciamento.</td></tr>';
         return;
     }
 
-    orientacao.textContent = "Você pode criar e gerenciar apenas cargos de " + descricaoPermitida + ".";
-    document.getElementById("label-cargo").textContent = ehDiretor ? "Nome do cargo de coordenação:" : "Nome do cargo de professor:";
+    orientacao.textContent = ehDiretor ? "Você pode gerenciar os cargos da sua empresa." : "Você pode criar, editar e excluir cargos de professor.";
+    document.getElementById("label-cargo").textContent = ehDiretor ? "Nome do Cargo:" : "Nome do cargo de professor:";
     document.getElementById("inp-cargo").placeholder = ehDiretor ? "Ex.: Coordenador Pedagógico" : "Ex.: Professor de Matemática";
-    document.getElementById("ajuda-cargo").textContent = "O nome do cargo deve começar com “" + (ehDiretor ? "Coordenador" : "Professor") + "”.";
+    document.getElementById("ajuda-cargo").textContent = ehDiretor ? "" : "O nome do cargo deve começar com “Professor”.";
 }
 
 // LISTAR MÓDULOS
 function listarModulos() {
-    fetch("/permissoes/modulos")
+    requisitarPermissoes("/permissoes/modulos")
         .then(function (resposta) { return resposta.json(); })
         .then(function (modulos) {
             var grupo = document.getElementById("grupo-modulos");
@@ -64,16 +71,16 @@ function listarModulos() {
 
 // LISTAR SOMENTE OS CARGOS QUE O PERFIL ATUAL PODE GERENCIAR
 function listarCargos() {
-    if (!prefixoPermitido) return;
+    if (!podeGerenciar) return;
 
-    fetch("/permissoes/cargos")
+    requisitarPermissoes("/permissoes/cargos")
         .then(function (resposta) { return resposta.json(); })
         .then(function (resultado) {
             cargos = resultado.filter(function (cargo) { return podeGerenciarCargo(cargo.nome); });
             tabela.innerHTML = "";
 
             if (cargos.length === 0) {
-                tabela.innerHTML = '<tr><td colspan="4">Nenhum cargo de ' + descricaoPermitida + ' cadastrado.</td></tr>';
+                tabela.innerHTML = '<tr><td colspan="4">Nenhum cargo disponível para gerenciamento.</td></tr>';
                 return;
             }
 
@@ -100,12 +107,11 @@ function listarCargos() {
                 botaoEditar.className = "btn-acao editar";
                 botaoEditar.textContent = "Editar";
                 botaoEditar.onclick = criarEdicao(cargo.id_cargo);
+                divAcoes.appendChild(botaoEditar);
                 var botaoExcluir = document.createElement("button");
                 botaoExcluir.className = "btn-acao excluir";
                 botaoExcluir.textContent = "Excluir";
                 botaoExcluir.onclick = criarExclusao(cargo.id_cargo);
-
-                divAcoes.appendChild(botaoEditar);
                 divAcoes.appendChild(botaoExcluir);
                 colunaAcoes.appendChild(divAcoes);
                 linha.appendChild(colunaCargo);
@@ -122,10 +128,10 @@ function criarEdicao(id) { return function () { editarCargo(id); }; }
 function criarExclusao(id) { return function () { excluirCargo(id); }; }
 
 document.getElementById("btn-abrir-modal").onclick = function () {
-    if (!prefixoPermitido) return;
+    if (!podeGerenciar) return;
     idEditando = null;
     form.reset();
-    document.getElementById("modal-titulo").textContent = "Adicionar cargo de " + (ehDiretor ? "coordenação" : "professor");
+    document.getElementById("modal-titulo").textContent = ehDiretor ? "Adicionar novo cargo" : "Adicionar cargo de professor";
     modal.classList.remove("oculto");
 };
 
@@ -152,26 +158,22 @@ function excluirCargo(id) {
     if (!cargo || !podeGerenciarCargo(cargo.nome)) return;
 
     if (confirm("Deseja excluir este cargo?")) {
-        fetch("/permissoes/cargos/" + id, { method: "DELETE" })
-            .then(function (resposta) {
-                if (resposta.ok) {
-                    alert("Cargo excluído com sucesso!");
-                    listarCargos();
-                } else {
-                    alert("Não foi possível excluir o cargo. Verifique se existem usuários vinculados.");
-                }
+        requisitarPermissoes("/permissoes/cargos/" + id, { method: "DELETE" })
+            .then(function () {
+                alert("Cargo excluído com sucesso!");
+                listarCargos();
             })
-            .catch(function (erro) { console.log(erro); });
+            .catch(function (erro) { alert(erro.message || "Não foi possível excluir o cargo."); });
     }
 }
 
 form.onsubmit = function (evento) {
     evento.preventDefault();
-    if (!prefixoPermitido) return;
+    if (!podeGerenciar) return;
 
     var nome = document.getElementById("inp-cargo").value.trim();
     if (!podeGerenciarCargo(nome)) {
-        alert("O nome do cargo deve começar com “" + (ehDiretor ? "Coordenador" : "Professor") + "”.");
+        alert("O nome do cargo deve começar com “Professor”.");
         return;
     }
 
@@ -188,24 +190,20 @@ form.onsubmit = function (evento) {
         metodo = "PUT";
     }
 
-    fetch(url, {
+    requisitarPermissoes(url, {
         method: metodo,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ nome: nome, nivel_acesso: nivel, modulos: modulos })
     })
-        .then(function (resposta) {
-            if (resposta.ok) {
-                alert("Cargo e permissões salvos com sucesso!");
-                modal.classList.add("oculto");
-                form.reset();
-                listarCargos();
-            } else {
-                alert("Erro ao salvar cargo e permissões!");
-            }
+        .then(function () {
+            alert("Cargo e permissões salvos com sucesso!");
+            modal.classList.add("oculto");
+            form.reset();
+            listarCargos();
         })
-        .catch(function (erro) { console.log(erro); });
+        .catch(function (erro) { alert(erro.message || "Não foi possível salvar o cargo."); });
 };
 
 configurarTela();
-listarModulos();
+if (podeGerenciar) listarModulos();
 listarCargos();

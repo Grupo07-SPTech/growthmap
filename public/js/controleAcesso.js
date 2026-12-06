@@ -227,7 +227,9 @@ function carregarAcesso() {
         return;
     }
 
-    fetch("/permissoes/cargos")
+    fetch("/permissoes/cargos", {
+        headers: { Authorization: "Bearer " + sessionStorage.getItem("TOKEN_EVENTOS") }
+    })
         .then(function (resposta) {
             if (!resposta.ok) {
                 throw new Error("Não foi possível carregar as permissões.");

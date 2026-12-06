@@ -330,7 +330,9 @@
       let selectCargo = document.getElementById("edit-cargo");
       selectCargo.innerHTML = "";
 
-      fetch("/permissoes/cargos")
+      fetch("/permissoes/cargos", {
+        headers: { Authorization: "Bearer " + tokenGestao }
+      })
         .then(function (resposta) {
           if (!resposta.ok) throw new Error("Não foi possível carregar os cargos.");
           return resposta.json();
@@ -340,11 +342,11 @@
 
           for (var i = 0; i < cargos.length; i++) {
             if (ehCoordenador && !ehCargoProfessor(cargos[i].nome)) continue;
-            if (normalizarCargo(cargos[i].nome) === "diretor geral" && cargos[i].nome !== usuario.cargo) continue;
-            selectCargo.add(new Option(cargos[i].nome, cargos[i].nome));
+            if (normalizarCargo(cargos[i].nome) === "diretor geral" && cargos[i].id_cargo !== usuario.fk_cargo) continue;
+            selectCargo.add(new Option(cargos[i].nome, cargos[i].id_cargo));
           }
 
-          selectCargo.value = usuario.cargo;
+          selectCargo.value = usuario.fk_cargo;
           atualizarAreaEdicao();
         })
         .catch(function (erro) {
@@ -356,8 +358,8 @@
     }
 
     function atualizarAreaEdicao() {
-      let cargo = document.getElementById("edit-cargo").value;
-      document.getElementById("edit-area").disabled = !ehCargoProfessor(cargo);
+      let opcao = document.getElementById("edit-cargo").selectedOptions[0];
+      document.getElementById("edit-area").disabled = !ehCargoProfessor(opcao?.text);
     }
 
     function fecharModal() {
@@ -369,10 +371,12 @@
       let nome = document.getElementById("edit-nome").value;
       let email = document.getElementById("edit-email").value;
       let cpf = document.getElementById("edit-cpf").value.replace(/\D/g, "");
-      let cargo = document.getElementById("edit-cargo").value;
+      let selectCargo = document.getElementById("edit-cargo");
+      let idCargo = selectCargo.value;
+      let exigeArea = ehCargoProfessor(selectCargo.selectedOptions[0]?.text);
       let area = document.getElementById("edit-area").value;
       let idUnidade = document.getElementById("edit-filial").value;
-      if (!nome.trim() || !email.trim() || !cpf || !cargo || !idUnidade || (ehCargoProfessor(cargo) && !area.trim())) {
+      if (!nome.trim() || !email.trim() || !cpf || !idCargo || !idUnidade || (exigeArea && !area.trim())) {
         alert("Preencha os campos obrigatórios antes de salvar. Professores precisam de uma área de atuação.");
         return;
       }
@@ -384,8 +388,8 @@
           nome,
           email,
           cpf,
-          cargo,
-          area: ehCargoProfessor(cargo) ? area : null,
+          idCargo,
+          area: exigeArea ? area : null,
           idUnidade
         })
       })
