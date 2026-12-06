@@ -19,14 +19,6 @@ function responderAlteracao(res, resultado) {
     return res.status(200).json({ sucesso: true });
 }
 
-function ehProfessor(usuario) {
-    return String(usuario && usuario.cargo || "").trim().toLowerCase().startsWith("professor");
-}
-
-function areaNormalizada(area) {
-    return String(area || "").trim().toLowerCase();
-}
-
 async function verificarAcesso(req, res, exigeAlteracao) {
     var idUsuario = sessaoEventos.identificar(req);
     if (!idUsuario) {
@@ -43,8 +35,6 @@ async function verificarAcesso(req, res, exigeAlteracao) {
 
         var nivel = usuarios[0].nivel_acesso.trim().toLowerCase();
         var podeAlterar = nivel === "administrativo" || nivel === "operacional";
-        res.locals.eventosUsuario = usuarios[0];
-        res.set("X-Eventos-Area-Atuacao", encodeURIComponent(usuarios[0].area_atuacao || ""));
         if (exigeAlteracao && !podeAlterar) {
             res.status(403).send("Seu nível permite apenas consultar eventos.");
             return;
@@ -59,24 +49,6 @@ async function verificarAcesso(req, res, exigeAlteracao) {
 }
 
 async function listar(req, res) {
-    var conta = sessaoEventos.identificarConta(req);
-    if (conta && conta.tipo === "empresa") {
-        var idUnidade = req.query.idUnidade;
-        if (idUnidade !== undefined &&
-            (!/^\d+$/.test(String(idUnidade)) || Number(idUnidade) < 1)) {
-            return res.status(400).send("Filial inválida.");
-        }
-
-        res.set("X-Eventos-Pode-Alterar", "false");
-        return eventoModel.listarPorEmpresa(conta.id, idUnidade ? Number(idUnidade) : null)
-            .then(function (resultado) {
-                res.status(200).json(resultado);
-            })
-            .catch(function (erro) {
-                responderErro(res, erro, "Não foi possível listar os eventos da empresa.");
-            });
-    }
-
     var idUsuario = await verificarAcesso(req, res, false);
     if (!idUsuario) return;
 
@@ -93,21 +65,6 @@ async function listar(req, res) {
         });
 }
 
-function listarFiliais(req, res) {
-    var conta = sessaoEventos.identificarConta(req);
-    if (!conta || conta.tipo !== "empresa") {
-        return res.status(403).send("Apenas a conta da empresa pode consultar suas filiais.");
-    }
-
-    eventoModel.listarFiliaisPorEmpresa(conta.id)
-        .then(function (resultado) {
-            res.status(200).json(resultado);
-        })
-        .catch(function (erro) {
-            responderErro(res, erro, "Não foi possível listar as filiais da empresa.");
-        });
-}
-
 async function cadastrar(req, res) {
     var idUsuario = await verificarAcesso(req, res, true);
     if (!idUsuario) return;
@@ -117,15 +74,6 @@ async function cadastrar(req, res) {
     var area = req.body.areaServer;
     var data = req.body.dataServer;
     var rotulo = req.body.rotuloServer;
-
-    var usuario = res.locals.eventosUsuario;
-    if (ehProfessor(usuario)) {
-        var areaProfessor = String(usuario.area_atuacao || "").trim();
-        if (!area || areaNormalizada(area) !== areaNormalizada(areaProfessor)) {
-            return res.status(403).send("Você só pode cadastrar eventos da sua área de atuação.");
-        }
-        area = areaProfessor;
-    }
 
     if (!nome || !data) {
         res.status(400).send("Dados obrigatórios não preenchidos!");
@@ -149,11 +97,6 @@ async function atualizar(req, res) {
     var feita = req.body.feitaServer;
     var nome = req.body.nomeServer;
     var area = req.body.areaServer;
-
-    if (area !== undefined && ehProfessor(res.locals.eventosUsuario) &&
-        areaNormalizada(area) !== areaNormalizada(res.locals.eventosUsuario.area_atuacao)) {
-        return res.status(403).send("Você só pode usar a sua área de atuação no evento.");
-    }
 
     if (feita === undefined && nome === undefined && area === undefined) {
         return res.status(400).send("Nenhum campo para atualizar foi enviado!");
@@ -190,6 +133,7 @@ function avisarEventoPorEmail(idUsuario, nomeEvento, area, data) {
         .then(function (usuarios) {
             if (usuarios.length > 0) {
                 notificacaoService.avisarEvento(
+                    usuarios[0].id_empresa,
                     usuarios[0].nome,
                     usuarios[0].email,
                     nomeEvento,
@@ -206,7 +150,6 @@ function avisarEventoPorEmail(idUsuario, nomeEvento, area, data) {
 
 module.exports = {
     listar,
-    listarFiliais,
     cadastrar,
     atualizar,
     deletar
