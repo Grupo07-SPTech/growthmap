@@ -188,6 +188,15 @@
       window.location = "./usuarios.html";
     }
 
+    function normalizarTexto(texto) {
+      return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+    }
+
+    // Coordenador cadastra apenas professores (mesma regra da tela de usuários)
+    function logadoEhCoordenador() {
+      return normalizarTexto(sessionStorage.getItem("CARGO_USUARIO")).indexOf("coordenador") === 0;
+    }
+
     function carregarCargos() {
       fetch("/permissoes/cargos")
         .then(function (resposta) {
@@ -198,12 +207,23 @@
 
           select.innerHTML = '<option value="">Selecione o cargo...</option>';
 
+          var soProfessor = logadoEhCoordenador();
+
           for (var i = 0; i < cargos.length; i++) {
+            if (soProfessor && normalizarTexto(cargos[i].nome).indexOf("professor") !== 0) {
+              continue;
+            }
+
             select.innerHTML += `
                     <option value="${cargos[i].nome}">
                         ${cargos[i].nome}
                     </option>
                 `;
+          }
+
+          // com um único cargo possível, já deixa selecionado
+          if (soProfessor && select.options.length === 2) {
+            select.selectedIndex = 1;
           }
         })
         .catch(function (erro) {
