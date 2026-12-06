@@ -4,6 +4,21 @@ var usuarioModel = require("../models/usuarioModel");
 var notificacaoService = require("../services/notificacaoService");
 var sessaoEventos = require("../sessaoEventos");
 
+// Resposta de erro SEMPRE com texto: antes saia vazia (erro.sqlMessage undefined)
+// e o navegador mostrava um alerta em branco.
+function responderErro(res, erro, mensagem) {
+    console.error(erro);
+    return res.status(500).send((erro && erro.sqlMessage) || mensagem);
+}
+
+// Usada por atualizar() e deletar(): antes não existia e causava ReferenceError (erro 500)
+function responderAlteracao(res, resultado) {
+    if (!resultado || !resultado.affectedRows) {
+        return res.status(404).send("Evento não encontrado.");
+    }
+    return res.status(200).json({ sucesso: true });
+}
+
 async function verificarAcesso(req, res, exigeAlteracao) {
     var idUsuario = sessaoEventos.identificar(req);
     if (!idUsuario) {
@@ -46,8 +61,7 @@ async function listar(req, res) {
             res.status(200).json(resultado);
         })
         .catch(function (erro) {
-            console.log(erro);
-            res.status(500).json(erro.sqlMessage);
+            responderErro(res, erro, "Não foi possível listar os eventos.");
         });
 }
 
@@ -70,8 +84,7 @@ async function cadastrar(req, res) {
                 avisarEventoPorEmail(idUsuario, nome, area || 'Geral', data);
             })
             .catch(function (erro) {
-                console.log(erro);
-                res.status(500).json(erro.sqlMessage);
+                responderErro(res, erro, "Não foi possível cadastrar o evento.");
             });
     }
 }
@@ -101,7 +114,7 @@ async function atualizar(req, res) {
 
     eventoModel.atualizar(idEvento, idUsuario, nome ?? null, area ?? null, feita ?? null)
         .then(resultado => responderAlteracao(res, resultado))
-        .catch(erro => res.status(500).json(erro.sqlMessage));
+        .catch(erro => responderErro(res, erro, "Não foi possível atualizar o evento."));
 }
 
 async function deletar(req, res) {
@@ -112,7 +125,7 @@ async function deletar(req, res) {
 
     eventoModel.deletar(idEvento, idUsuario)
         .then(resultado => responderAlteracao(res, resultado))
-        .catch(erro => res.status(500).json(erro.sqlMessage));
+        .catch(erro => responderErro(res, erro, "Não foi possível excluir o evento."));
 }
 
 function avisarEventoPorEmail(idUsuario, nomeEvento, area, data) {
