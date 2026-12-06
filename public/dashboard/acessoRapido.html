@@ -91,21 +91,9 @@
     document.getElementById('busca').addEventListener('input', e => renderServicos(e.target.value));
     renderServicos();
 
-    const btnMenu = document.getElementById('btn-menu');
-    const overlay = document.getElementById('overlay');
-
-    if (window.innerWidth <= 900) document.body.classList.add('menu-fechado');
-
-    btnMenu.addEventListener('click', () => {
-      document.body.classList.toggle('menu-fechado');
-    });
-    if (overlay) {
-      overlay.addEventListener('click', () => {
-        document.body.classList.add('menu-fechado');
-      });
-    }
   </script>
 
+  <script src="../js/menu.js"></script>
   <script src="../js/controleAcesso.js"></script>
 </body>
 

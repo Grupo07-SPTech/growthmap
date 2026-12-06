@@ -58,10 +58,10 @@ a{color:inherit;text-decoration:none}
   align-items:center;
   justify-content:center;
 }
+.sidebar .logo + .nav-indicador + .nav-item{margin-top:34px}
 .nav-item:hover{opacity:.7}
 .nav-item.ativo{
   opacity:1;
-  border-right-color:#7a1f3d;
 }
 .nav-item a{
   width:100%;
@@ -71,6 +71,17 @@ a{color:inherit;text-decoration:none}
   justify-content:center;
   color:inherit;
   text-decoration:none;
+}
+.nav-indicador{
+  position:absolute;
+  top:0;
+  right:0;
+  width:4px;
+  height:60px;
+  background:#7a1f3d;
+  border-radius:4px 0 0 4px;
+  opacity:0;
+  transition:transform .4s cubic-bezier(.4,0,.2,1);
 }
 .perfil{
   margin-top:auto;
