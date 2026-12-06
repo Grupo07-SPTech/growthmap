@@ -18,7 +18,7 @@ function ehProfessor() {
 // Professor e Coordenador nunca acessam as telas de Filiais (listar/cadastrar/editar),
 // mesmo que o cargo tenha o módulo "Filiais" marcado no banco.
 function semAcessoFiliais() {
-    return ehProfessor() || ehCoordenador();
+    return tipoConta != "empresa" && (ehProfessor() || ehCoordenador());
 }
 
 function dashboardDoUsuario() {
@@ -124,11 +124,6 @@ function aplicarAcesso(modulos) {
 
         var modulo = moduloDaPagina(nomePagina);
 
-        if (modulo == "Filiais" && semAcessoFiliais()) {
-            links[i].parentElement.style.display = "none";
-            continue;
-        }
-
         if (modulo != "" && tipoConta != "empresa") {
             var mostrar = false;
 
@@ -202,6 +197,12 @@ function atualizarIndicadorMenu() {
 
 // Esconde os ícones da sidebar até as permissões serem aplicadas (evita o "pisca")
 function esconderSidebarAteAplicar() {
+    // as páginas já trazem este <style> no <head> (esconde desde o 1º desenho da tela);
+    // aqui só garante o mesmo comportamento em páginas que não tenham
+    if (document.getElementById("estilo-acesso-pendente")) {
+        return;
+    }
+
     var estilo = document.createElement("style");
     estilo.id = "estilo-acesso-pendente";
     estilo.textContent = ".sidebar .nav-item { visibility: hidden; }";
@@ -215,6 +216,16 @@ function mostrarSidebar() {
     }
 }
 
+// Se algo der erro ao ajustar a sidebar, não deixa os ícones escondidos para sempre
+function aplicarSemTravar(modulos) {
+    try {
+        aplicarAcesso(modulos);
+    } catch (erro) {
+        console.log(erro);
+        mostrarSidebar();
+    }
+}
+
 function carregarAcesso() {
     esconderSidebarAteAplicar();
 
@@ -225,7 +236,7 @@ function carregarAcesso() {
 
     // A conta da empresa possui acesso administrativo
     if (tipoConta == "empresa") {
-        aplicarAcesso([]);
+        aplicarSemTravar([]);
         return;
     }
 
@@ -259,7 +270,7 @@ function carregarAcesso() {
                 return;
             }
 
-            aplicarAcesso(modulos);
+            aplicarSemTravar(modulos);
         })
         .catch(function (erro) {
             console.log(erro);
