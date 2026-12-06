@@ -35,9 +35,11 @@ function cadastrar(nome, email, senha, fkEmpresa) {
 function buscarPorId(idUsuario) {
     var instrucaoSql = `
         SELECT u.id, u.nome, u.email, u.cpf,
-               c.nome AS cargo, u.area_atuacao
+               c.nome AS cargo, u.area_atuacao,
+               un.id_empresa
         FROM usuario u
         JOIN cargo c ON u.fk_cargo = c.id_cargo
+        JOIN unidade un ON un.id = u.id_unidade
         WHERE u.id = ${idUsuario};
     `;
     
