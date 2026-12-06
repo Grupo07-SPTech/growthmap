@@ -10,11 +10,18 @@ function cadastrar(req, res) {
     var idUnidade = req.body.idUnidade;
     var senha = req.body.senha;
 
-    if (!campoValido(nome) || !campoValido(email) || !campoValido(cpf) || !campoValido(area) || !campoValido(idUnidade) || !campoValido(senha)) {
-        return res.status(400).send("Preencha todos os campos obrigatórios!");
+    // Área de atuação só é obrigatória para professores (coordenador/diretor não têm área)
+    var exigeArea = ehProfessor(cargo);
+
+    if (!campoValido(nome) || !campoValido(email) || !campoValido(cpf) || (exigeArea && !campoValido(area)) || !campoValido(idUnidade) || !campoValido(senha)) {
+        return res.status(400).send(exigeArea
+            ? "Preencha todos os campos obrigatórios!"
+            : "Preencha nome, e-mail, CPF, filial e senha!");
     }
 
-    professorModel.cadastrar(nome, email, senha, cargo, area, idUnidade, cpf)
+    var areaFinal = campoValido(area) ? String(area).trim() : null;
+
+    professorModel.cadastrar(nome, email, senha, cargo, areaFinal, idUnidade, cpf)
         .then(resultado => {
             res.json(resultado);
             notificacaoService.avisarCadastro(nome, email);
@@ -68,9 +75,11 @@ function atualizar(req, res) {
         return res.status(403).send("Acesso negado: Permissão insuficiente para realizar alterações.");
     }
 
-    if (!id || !campoValido(nome) || !campoValido(email) || !campoValido(cpf) || !campoValido(cargo) || !campoValido(area) || !campoValido(idUnidade)) {
+    if (!id || !campoValido(nome) || !campoValido(email) || !campoValido(cpf) || !campoValido(cargo) || (ehProfessor(cargo) && !campoValido(area)) || !campoValido(idUnidade)) {
         return res.status(400).send("Campos obrigatórios ausentes para atualização.");
     }
+
+    var areaFinal = campoValido(area) ? String(area).trim() : null;
 
     if (ehCoordenadorAtual && !ehProfessor(cargo)) {
         return res.status(403).send("Coordenadores só podem atribuir cargos de professor.");
@@ -84,7 +93,7 @@ function atualizar(req, res) {
             if (ehCoordenadorAtual && !ehProfessor(cargosUsuario[0].cargo)) {
                 return res.status(403).send("Coordenadores só podem editar usuários com cargo de professor.");
             }
-            return professorModel.atualizar(id, nome, email, cpf, cargo, area, idUnidade)
+            return professorModel.atualizar(id, nome, email, cpf, cargo, areaFinal, idUnidade)
                 .then(resultado => res.json(resultado));
         })
         .catch(erro => {
