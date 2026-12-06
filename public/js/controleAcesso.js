@@ -61,17 +61,9 @@ function moduloDaPagina(pagina) {
     return "";
 }
 
-// Coordenador cadastra/gerencia professores: precisa da lista E do formulário de cadastro
 function coordenadorGerenciaUsuarios(pagina) {
     return ehCoordenador() &&
         (pagina == "usuarios.html" || pagina == "cadastroUsuario.html" || pagina == "permissoes.html");
-}
-
-function diretorGeralAcessaDashboard(pagina) {
-    return (
-        (cargoLogado == "Diretor Geral") &&
-        pagina == "dashboardDiretorGeral.html"
-    );
 }
 
 function coordenadorAcessaDashboard(pagina) {
@@ -95,21 +87,18 @@ function aplicarAcesso(modulos) {
         }
     }
 
-    // Professor/Coordenador não entram em Filiais nem digitando o endereço
     if (moduloAtual == "Filiais" && semAcessoFiliais()) {
         alert("Seu cargo não possui acesso a esta página.");
         window.location = dashboardDoUsuario();
         return;
     }
 
-    // Bloqueia a navegação direta para módulos não permitidos
-    if (moduloAtual != "" && !permitido && !coordenadorGerenciaUsuarios(pagina) && !coordenadorAcessaDashboard(pagina) && !professorAcessaDashboard(pagina) && !diretorGeralAcessaDashboard(pagina)) {
+    if (moduloAtual != "" && !permitido && !coordenadorGerenciaUsuarios(pagina) && !coordenadorAcessaDashboard(pagina) && !professorAcessaDashboard(pagina)) {
         alert("Seu cargo não possui acesso a esta página.");
         window.location = "./acessoRapido.html";
         return;
     }
 
-    // Ajusta a sidebar
     var links = document.querySelectorAll(".sidebar .nav-item a");
 
     for (var i = 0; i < links.length; i++) {
@@ -147,7 +136,6 @@ function aplicarAcesso(modulos) {
         }
     }
 
-    // Ajusta os cards do Acesso Rápido
     var cards = document.querySelectorAll(".servico");
 
     for (var i = 0; i < cards.length; i++) {
@@ -165,7 +153,7 @@ function aplicarAcesso(modulos) {
         if (moduloCard != "" && tipoConta != "empresa") {
             var exibir = false;
 
-            if (cargoLogado == "Diretor Geral"||coordenadorGerenciaUsuarios(paginaCard) || coordenadorAcessaDashboard(paginaCard) || professorAcessaDashboard(paginaCard)) {
+            if (coordenadorGerenciaUsuarios(paginaCard) || coordenadorAcessaDashboard(paginaCard) || professorAcessaDashboard(paginaCard)) {
                 exibir = true;
             }
 
@@ -190,7 +178,6 @@ function aplicarAcesso(modulos) {
 }
 
 function reposicionarIndicadorMenu() {
-    // menu.js recalcula a posição do indicador no evento resize
     try {
         window.dispatchEvent(new Event("resize"));
     } catch (erro) {
@@ -198,7 +185,6 @@ function reposicionarIndicadorMenu() {
     }
 }
 
-// Esconde os ícones da sidebar até as permissões serem aplicadas (evita o "pisca")
 function esconderSidebarAteAplicar() {
     var estilo = document.createElement("style");
     estilo.id = "estilo-acesso-pendente";
@@ -221,7 +207,6 @@ function carregarAcesso() {
         return;
     }
 
-    // A conta da empresa possui acesso administrativo
     if (tipoConta == "empresa") {
         aplicarAcesso([]);
         return;
