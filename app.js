@@ -51,6 +51,7 @@ app.use("/dashboardDiretorGeral", dashboardDiretorGeralRouter);
 app.use("/dashboardDiretorFilial", dashboardDiretorFilialRouter);
 app.use("/dashboardCoordenador", dashboardCoordenadorRouter);
 app.use("/notificacoes", notificacoesRouter);
+app.use("/relatorios", require("./src/routes/relatorios"));
 
 
 app.listen(PORTA_APP, function () {
