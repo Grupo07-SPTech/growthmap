@@ -1,4 +1,3 @@
-
 var cargoLogado = sessionStorage.getItem("CARGO_USUARIO");
 var tipoConta = sessionStorage.getItem("TIPO_CONTA");
 var idCargo = sessionStorage.getItem("ID_CARGO");
@@ -9,6 +8,17 @@ function cargoNormalizado(cargo) {
 
 function ehCoordenador() {
     return cargoNormalizado(cargoLogado).indexOf("coordenador") === 0;
+}
+
+function ehProfessor() {
+    var cargo = cargoNormalizado(cargoLogado);
+    return cargo.indexOf("professor") === 0;
+}
+
+// Professor e Coordenador nunca acessam as telas de Filiais (listar/cadastrar/editar),
+// mesmo que o cargo tenha o módulo "Filiais" marcado no banco.
+function semAcessoFiliais() {
+    return tipoConta != "empresa" && (ehProfessor() || ehCoordenador());
 }
 
 function dashboardDoUsuario() {
@@ -32,7 +42,7 @@ function moduloDaPagina(pagina) {
         return "Painel de Eventos";
     }
 
-    if (pagina == "filiais.html") {
+    if (pagina == "filiais.html" || pagina == "cadastrarFilial.html") {
         return "Filiais";
     }
 
@@ -84,6 +94,13 @@ function aplicarAcesso(modulos) {
         }
     }
 
+    // Professor/Coordenador não entram em Filiais nem digitando o endereço
+    if (moduloAtual == "Filiais" && semAcessoFiliais()) {
+        alert("Seu cargo não possui acesso a esta página.");
+        window.location = dashboardDoUsuario();
+        return;
+    }
+
     // Bloqueia a navegação direta para módulos não permitidos
     if (moduloAtual != "" && !permitido && !coordenadorGerenciaUsuarios(pagina) && !coordenadorAcessaDashboard(pagina) && !professorAcessaDashboard(pagina) && !diretorGeralAcessaDashboard(pagina)) {
         alert("Seu cargo não possui acesso a esta página.");
@@ -117,6 +134,10 @@ function aplicarAcesso(modulos) {
                 if (modulos[j] == modulo) {
                     mostrar = true;
                 }
+            }
+
+            if (modulo == "Filiais" && semAcessoFiliais()) {
+                mostrar = false;
             }
 
             if (!mostrar) {
@@ -153,10 +174,25 @@ function aplicarAcesso(modulos) {
                 }
             }
 
+            if (moduloCard == "Filiais" && semAcessoFiliais()) {
+                exibir = false;
+            }
+
             if (!exibir) {
                 cards[i].style.display = "none";
             }
         }
+    }
+
+    reposicionarIndicadorMenu();
+}
+
+function reposicionarIndicadorMenu() {
+    // menu.js recalcula a posição do indicador no evento resize
+    try {
+        window.dispatchEvent(new Event("resize"));
+    } catch (erro) {
+        console.log(erro);
     }
 }
 
