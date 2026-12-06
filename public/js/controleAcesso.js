@@ -18,7 +18,7 @@ function ehProfessor() {
 // Professor e Coordenador nunca acessam as telas de Filiais (listar/cadastrar/editar),
 // mesmo que o cargo tenha o módulo "Filiais" marcado no banco.
 function semAcessoFiliais() {
-    return tipoConta != "empresa" && (ehProfessor() || ehCoordenador());
+    return ehProfessor() || ehCoordenador();
 }
 
 function dashboardDoUsuario() {
@@ -123,6 +123,11 @@ function aplicarAcesso(modulos) {
         }
 
         var modulo = moduloDaPagina(nomePagina);
+
+        if (modulo == "Filiais" && semAcessoFiliais()) {
+            links[i].parentElement.style.display = "none";
+            continue;
+        }
 
         if (modulo != "" && tipoConta != "empresa") {
             var mostrar = false;
