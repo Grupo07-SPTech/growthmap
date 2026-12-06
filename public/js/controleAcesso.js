@@ -186,15 +186,12 @@ function aplicarAcesso(modulos) {
     }
 
     mostrarSidebar();
-    reposicionarIndicadorMenu();
+    atualizarIndicadorMenu();
 }
 
-function reposicionarIndicadorMenu() {
-    // menu.js recalcula a posição do indicador no evento resize
-    try {
-        window.dispatchEvent(new Event("resize"));
-    } catch (erro) {
-        console.log(erro);
+function atualizarIndicadorMenu() {
+    if (typeof window.reposicionarIndicadorMenu === "function") {
+        window.reposicionarIndicadorMenu(true);
     }
 }
 

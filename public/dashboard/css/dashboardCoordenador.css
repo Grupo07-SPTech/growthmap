@@ -631,3 +631,7 @@
         padding: 7px 10px;
     }
 }
+/* Coordenadores não acessam a tela de filiais; mantém a sidebar consistente com as demais telas do cargo. */
+.sidebar .nav-item-filiais {
+    display: none;
+}

@@ -420,10 +420,6 @@
       renderCalendario();
     });
 
-    document.getElementById('btn-menu').addEventListener('click', () => {
-      document.body.classList.toggle('menu-fechado');
-    });
-
     function renderTudo() {
       renderEventos();
       renderCalendario();
@@ -434,6 +430,7 @@
     carregarEventos();
   </script>
 
+  <script src="../js/menu.js"></script>
   <script src="../js/controleAcesso.js"></script>
 </body>
 

@@ -4,7 +4,7 @@ const overlay = document.getElementById('overlay');
 
 if(window.innerWidth <= 900) document.body.classList.add('menu-fechado');
 
-btnMenu.addEventListener('click', () => document.body.classList.toggle('menu-fechado'));
+if (btnMenu) btnMenu.addEventListener('click', () => document.body.classList.toggle('menu-fechado'));
 if (overlay) {
     overlay.addEventListener('click', () => {
         document.body.classList.add('menu-fechado');
@@ -13,34 +13,70 @@ if (overlay) {
 
 const itensNav = [...document.querySelectorAll('.sidebar .nav-item')];
 const indicador = document.getElementById('nav-indicador');
-const indiceAtivo = () => itensNav.findIndex(i => i.classList.contains('ativo'));
-const topoDe = i => `translateY(${itensNav[i].offsetTop}px)`;
+const topoDe = topo => `translateY(${topo}px)`;
+let indicadorInicializado = false;
+const topoAlvo = () => {
+  const ativo = itensNav.find(i => i.classList.contains('ativo'));
+  if (ativo) return ativo.offsetTop;
+
+  const perfil = document.querySelector('.sidebar .perfil');
+  return perfil ? perfil.offsetTop - 3 : null;
+};
 
 function posicionarIndicador(){
-  const atual = indiceAtivo();
-  if(atual < 0) return;
-
-  const guardado = sessionStorage.getItem('navAnterior');
-  const ant = guardado === null ? atual : Number(guardado);
-  sessionStorage.removeItem('navAnterior');
+  const guardado = sessionStorage.getItem('navAnteriorTop');
+  sessionStorage.removeItem('navAnteriorTop');
+  const topoAtual = topoAlvo();
+  if (topoAtual === null || !indicador) return;
 
   indicador.style.transition = 'none';
-  indicador.style.transform = topoDe(itensNav[ant] ? ant : atual);
+  indicador.style.transform = topoDe(guardado !== null && Number.isFinite(Number(guardado)) ? Number(guardado) : topoAtual);
   indicador.style.opacity = 1;
-  indicador.offsetHeight;
-  indicador.style.transition = '';
-  indicador.style.transform = topoDe(atual);
+  void indicador.offsetHeight;
+  indicadorInicializado = true;
+
+  if (guardado !== null) {
+    requestAnimationFrame(() => {
+      indicador.style.transition = '';
+      requestAnimationFrame(() => {
+        const topoFinal = topoAlvo();
+        if (topoFinal !== null) indicador.style.transform = topoDe(topoFinal);
+      });
+    });
+  }
 }
 
 window.addEventListener('load', posicionarIndicador);
-window.addEventListener('resize', () => {
-  indicador.style.transition = 'none';
-  indicador.style.transform = topoDe(indiceAtivo());
-});
+window.reposicionarIndicadorMenu = function(animar = false) {
+  const topoAtual = topoAlvo();
+  if (topoAtual === null || !indicador || !indicadorInicializado) return;
+
+  indicador.style.transition = animar ? '' : 'none';
+  indicador.style.transform = topoDe(topoAtual);
+  if (!animar) {
+    void indicador.offsetHeight;
+    indicador.style.transition = '';
+  }
+};
+
+window.addEventListener('resize', () => window.reposicionarIndicadorMenu(false));
 
 itensNav.forEach(item => {
   item.addEventListener('click', () => {
     if(item.classList.contains('ativo')) return;
-    if(item.querySelector('a')) sessionStorage.setItem('navAnterior', indiceAtivo());
+    const topoAtual = topoAlvo();
+    if (topoAtual !== null && item.querySelector('a')) {
+      sessionStorage.setItem('navAnteriorTop', topoAtual);
+    }
   });
 });
+
+const perfil = document.querySelector('.sidebar .perfil');
+const linkPerfil = perfil && perfil.closest('a');
+if (linkPerfil) {
+  linkPerfil.addEventListener('click', () => {
+    if (perfil.classList.contains('ativo')) return;
+    const topoAtual = topoAlvo();
+    if (topoAtual !== null) sessionStorage.setItem('navAnteriorTop', topoAtual);
+  });
+}
