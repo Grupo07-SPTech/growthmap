@@ -40,7 +40,7 @@ def conectar():
         port=int(os.environ.get("DB_PORT", "3306")),
         user=os.environ.get("DB_USER", "root"),
         password=senha,
-        database=os.environ.get("DB_NAME", "growthmap"),
+        database=os.environ.get("DB_DATABASE", "growthmap"),
         charset="utf8mb4",
         cursorclass=pymysql.cursors.DictCursor,
     )
