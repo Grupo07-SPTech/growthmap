@@ -1,4 +1,3 @@
-
 var cargoLogado = sessionStorage.getItem("CARGO_USUARIO");
 var tipoConta = sessionStorage.getItem("TIPO_CONTA");
 var idCargo = sessionStorage.getItem("ID_CARGO");
@@ -9,6 +8,17 @@ function cargoNormalizado(cargo) {
 
 function ehCoordenador() {
     return cargoNormalizado(cargoLogado).indexOf("coordenador") === 0;
+}
+
+function ehProfessor() {
+    var cargo = cargoNormalizado(cargoLogado);
+    return cargo.indexOf("professor") === 0;
+}
+
+// Professor e Coordenador nunca acessam as telas de Filiais (listar/cadastrar/editar),
+// mesmo que o cargo tenha o módulo "Filiais" marcado no banco.
+function semAcessoFiliais() {
+    return tipoConta != "empresa" && (ehProfessor() || ehCoordenador());
 }
 
 function dashboardDoUsuario() {
@@ -32,7 +42,7 @@ function moduloDaPagina(pagina) {
         return "Painel de Eventos";
     }
 
-    if (pagina == "filiais.html") {
+    if (pagina == "filiais.html" || pagina == "cadastrarFilial.html") {
         return "Filiais";
     }
 
@@ -51,9 +61,10 @@ function moduloDaPagina(pagina) {
     return "";
 }
 
+// Coordenador cadastra/gerencia professores: precisa da lista E do formulário de cadastro
 function coordenadorGerenciaUsuarios(pagina) {
     return ehCoordenador() &&
-        (pagina == "usuarios.html" || pagina == "permissoes.html");
+        (pagina == "usuarios.html" || pagina == "cadastroUsuario.html" || pagina == "permissoes.html");
 }
 
 function diretorGeralAcessaDashboard(pagina) {
@@ -82,6 +93,13 @@ function aplicarAcesso(modulos) {
         if (modulos[i] == moduloAtual) {
             permitido = true;
         }
+    }
+
+    // Professor/Coordenador não entram em Filiais nem digitando o endereço
+    if (moduloAtual == "Filiais" && semAcessoFiliais()) {
+        alert("Seu cargo não possui acesso a esta página.");
+        window.location = dashboardDoUsuario();
+        return;
     }
 
     // Bloqueia a navegação direta para módulos não permitidos
@@ -119,6 +137,10 @@ function aplicarAcesso(modulos) {
                 }
             }
 
+            if (modulo == "Filiais" && semAcessoFiliais()) {
+                mostrar = false;
+            }
+
             if (!mostrar) {
                 links[i].parentElement.style.display = "none";
             }
@@ -153,14 +175,47 @@ function aplicarAcesso(modulos) {
                 }
             }
 
+            if (moduloCard == "Filiais" && semAcessoFiliais()) {
+                exibir = false;
+            }
+
             if (!exibir) {
                 cards[i].style.display = "none";
             }
         }
     }
+
+    mostrarSidebar();
+    reposicionarIndicadorMenu();
+}
+
+function reposicionarIndicadorMenu() {
+    // menu.js recalcula a posição do indicador no evento resize
+    try {
+        window.dispatchEvent(new Event("resize"));
+    } catch (erro) {
+        console.log(erro);
+    }
+}
+
+// Esconde os ícones da sidebar até as permissões serem aplicadas (evita o "pisca")
+function esconderSidebarAteAplicar() {
+    var estilo = document.createElement("style");
+    estilo.id = "estilo-acesso-pendente";
+    estilo.textContent = ".sidebar .nav-item { visibility: hidden; }";
+    document.head.appendChild(estilo);
+}
+
+function mostrarSidebar() {
+    var estilo = document.getElementById("estilo-acesso-pendente");
+    if (estilo) {
+        estilo.remove();
+    }
 }
 
 function carregarAcesso() {
+    esconderSidebarAteAplicar();
+
     if (!cargoLogado || !sessionStorage.getItem("ID_EMPRESA")) {
         window.location = "../login.html";
         return;
