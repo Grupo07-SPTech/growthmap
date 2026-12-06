@@ -109,7 +109,7 @@ async function cadastrar(req, res) {
                 return res.status(400).send("Selecione uma filial da sua empresa.");
             }
             res.json(resultado);
-            notificacaoService.avisarCadastro(nome, email);
+            notificacaoService.avisarCadastro(gestao.idEmpresa, nome, email);
         })
         .catch(erro => {
             console.log(erro);
