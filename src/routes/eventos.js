@@ -2,6 +2,10 @@ var express = require("express");
 var router = express.Router();
 var eventoController = require("../controllers/eventoController");
 
+router.get("/filiais", function (req, res) {
+    eventoController.listarFiliais(req, res);
+});
+
 router.get("/listar/:idUsuario", function (req, res) {
     eventoController.listar(req, res);
 });
