@@ -26,13 +26,13 @@
     <div class="nav-item ativo">
       <a href="./painelEventos.html"><i class="fi fi-rr-calendar"></i></a>
     </div>
-    <div class="nav-item">
+    <div class="nav-item nav-filiais">
       <a href="./filiais.html"><i class="fi fi-rr-home"></i></a>
     </div>
     <div class="nav-item">
-      <a href="./dashboardDiretorGeral.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
+      <a href="./dashboardDiretorGeral.html" class="link-dashboard"><i class="fi fi-rr-chart-pie-alt"></i></a>
     </div>
-    <div class="nav-item">
+    <div class="nav-item nav-usuarios">
       <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
     </div>
     <div class="nav-item">
@@ -46,8 +46,38 @@
     </div>
   </div>
 
+  <script>
+    (function () {
+      const cargo = String(sessionStorage.getItem('CARGO_USUARIO') || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const ehCoordenador = cargo.startsWith('coordenador');
+      const ehProfessor = cargo.startsWith('professor');
+      const linkDashboard = document.querySelector('.link-dashboard');
+      if (linkDashboard && ehCoordenador) {
+        linkDashboard.href = './dashboardCoordenador.html';
+      } else if (linkDashboard && ehProfessor) {
+        linkDashboard.href = './dashboardProfessor.html';
+      }
+      if (ehCoordenador || ehProfessor) {
+        const atalhoFiliais = document.querySelector('.nav-filiais');
+        if (atalhoFiliais) atalhoFiliais.remove();
+      }
+      if (ehProfessor) {
+        const atalhoUsuarios = document.querySelector('.nav-usuarios');
+        if (atalhoUsuarios) atalhoUsuarios.remove();
+      }
+    })();
+  </script>
+
   <div class="conteudo">
     <h1 class="titulo">Painel de <span>eventos</span></h1>
+
+    <div class="filtro-filial" id="filtro-filial-container" style="display: none">
+      <label for="filtro-filial">Filtrar eventos por filial</label>
+      <select id="filtro-filial">
+        <option value="">Todas as filiais</option>
+      </select>
+    </div>
 
     <div class="topo">
       <h2 class="rotulo">Eventos próximos:</h2>
@@ -114,8 +144,12 @@
   </div>
 
   <script>
-    const idUsuario = sessionStorage.ID_USUARIO;
-    const tokenEventos = sessionStorage.TOKEN_EVENTOS;
+    (() => {
+    const tipoConta = sessionStorage.getItem('TIPO_CONTA');
+    const idParaListar = tipoConta === 'empresa' ? sessionStorage.ID_EMPRESA : sessionStorage.ID_USUARIO;
+    const tokenEventos = sessionStorage.TOKEN_EVENTOS || sessionStorage.TOKEN_GESTAO;
+    const cargoSessaoEventos = String(sessionStorage.getItem('CARGO_USUARIO') || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
     const chave = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const daChave = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
     const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -130,11 +164,35 @@
     let diaSelecionado = chaveHoje;
     let modoEdicao = false;
     let podeAlterar = false;
+    let filiaisCarregadas = false;
 
     function obterIcone(tipo) {
       if (tipo === 'prova') return '<i class="fi fi-rr-edit"></i>';
       if (tipo === 'evento') return '<i class="fi fi-rr-calendar"></i>';
       return '<i class="fi fi-rr-book-alt"></i>';
+    }
+
+    function escaparHtml(valor) {
+      return String(valor || '').replace(/[&<>"']/g, caractere => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[caractere]);
+    }
+
+    function detalhesAreaEvento(evento) {
+      const detalhes = [];
+      if (evento.area) detalhes.push(escaparHtml(evento.area));
+      if (tipoConta === 'empresa' && evento.nome_unidade) {
+        detalhes.push('Filial ' + escaparHtml(evento.nome_unidade));
+      }
+      return detalhes.join(' · ');
+    }
+
+    function avisoPermissaoEvento(evento) {
+      const compartilhadoSemPermissao = Number(evento.proprio) !== 1 && Number(evento.pode_alterar) !== 1;
+      if (cargoSessaoEventos.startsWith('professor') && compartilhadoSemPermissao) {
+        return '<small class="aviso-permissao">Criado por um coordenador ou diretor. Você não pode alterar este evento.</small>';
+      }
+      return '';
     }
 
     async function requisitarEventos(url, metodo = 'GET', dados) {
@@ -149,17 +207,52 @@
       return resposta;
     }
 
+    async function carregarFiliaisEmpresa() {
+      if (tipoConta !== 'empresa' || filiaisCarregadas) return;
+
+      const resposta = await requisitarEventos('/eventos/filiais');
+      const filiais = await resposta.json();
+      const seletor = document.getElementById('filtro-filial');
+      filiais.forEach(filial => {
+        const opcao = document.createElement('option');
+        opcao.value = filial.id;
+        opcao.textContent = filial.nome;
+        seletor.appendChild(opcao);
+      });
+      document.getElementById('filtro-filial-container').style.display = 'flex';
+      filiaisCarregadas = true;
+    }
+
     async function carregarEventos() {
       const lista = document.getElementById('lista-tarefas');
-      if (!idUsuario || !tokenEventos) {
+      if (!idParaListar || !tokenEventos) {
         lista.textContent = 'Entre novamente com uma conta de colaborador para acessar a agenda.';
         return;
       }
 
       try {
-        const resposta = await requisitarEventos(`/eventos/listar/${idUsuario}`);
+        await carregarFiliaisEmpresa();
+        const filialSelecionada = tipoConta === 'empresa'
+          ? document.getElementById('filtro-filial').value
+          : '';
+        const filtroFilial = filialSelecionada
+          ? `?idUnidade=${encodeURIComponent(filialSelecionada)}`
+          : '';
+        const resposta = await requisitarEventos(`/eventos/listar/${idParaListar}${filtroFilial}`);
         itens = await resposta.json();
         podeAlterar = resposta.headers.get('X-Eventos-Pode-Alterar') === 'true';
+        const areaAtuacao = resposta.headers.get('X-Eventos-Area-Atuacao');
+        if (areaAtuacao) {
+          const areaProfessor = decodeURIComponent(areaAtuacao);
+          const seletorArea = document.getElementById('f-area');
+          Array.from(seletorArea.options).forEach(opcao => {
+            opcao.hidden = opcao.value !== areaProfessor;
+            opcao.disabled = opcao.value !== areaProfessor;
+          });
+          if (Array.from(seletorArea.options).some(opcao => opcao.value === areaProfessor)) {
+            seletorArea.value = areaProfessor;
+          }
+        }
         if (!podeAlterar) modoEdicao = false;
         renderTudo();
       } catch (erro) {
@@ -170,6 +263,8 @@
         lista.textContent = erro.message;
       }
     }
+
+    document.getElementById('filtro-filial').addEventListener('change', carregarEventos);
 
     function renderEventos() {
       const alvo = document.getElementById('eventos-proximos');
@@ -202,6 +297,7 @@
           <div class="icone">${icone}</div>
           <div class="info">
             <div class="nome">${i.nome}</div>
+            <small class="detalhes">${detalhesAreaEvento(i)}</small>
             <span class="${cls}">${badge}</span>
           </div>
         </div>`;
@@ -223,7 +319,8 @@
         (diaSelecionado === chaveHoje ? 'Hoje · ' : '') + rotuloDia(dataSel);
       document.getElementById('form-data-label').textContent = rotuloDia(dataSel);
 
-      btnEditar.style.display = podeAlterar ? '' : 'none';
+      const temEventoEditavel = itens.some(i => Number(i.pode_alterar) === 1);
+      btnEditar.style.display = podeAlterar && temEventoEditavel ? '' : 'none';
       btnAdd.style.display = podeAlterar && !passado ? '' : 'none';
       if (passado || !podeAlterar) form.classList.remove('aberto');
 
@@ -236,7 +333,9 @@
       lista.innerHTML = doDia.map(i => {
         const estaFeita = Number(i.feita) === 1;
 
-        if (modoEdicao) {
+        const podeAlterarEvento = podeAlterar && Number(i.pode_alterar) === 1;
+
+        if (modoEdicao && podeAlterarEvento) {
           return `<div class="tarefa editando" data-id="${i.id}" style="flex-direction: column; align-items: stretch; gap: 8px; padding: 12px;">
             <div style="display: flex; gap: 8px; align-items: center;">
               <input class="edit-nome" type="text" value="${i.nome.replace(/"/g, '&quot;')}" style="flex: 1; padding: 6px; border-radius: 4px; border: 1px solid #ccc;">
@@ -251,9 +350,9 @@
           </div>`;
         }
 
-        return `<div class="tarefa ${estaFeita ? 'feita' : ''} ${podeAlterar ? '' : 'fixa'}" data-id="${i.id}">
+        return `<div class="tarefa ${estaFeita ? 'feita' : ''} ${podeAlterarEvento ? '' : 'fixa'}" data-id="${i.id}">
           <span class="check">${estaFeita ? '<i class="fi fi-rr-cross-small"></i>' : ''}</span>
-          <span class="txt">${i.nome}<small>${i.area || ''}</small></span>
+          <span class="txt">${i.nome}<small>${detalhesAreaEvento(i)}</small>${avisoPermissaoEvento(i)}</span>
         </div>`;
       }).join('');
     }
@@ -261,10 +360,13 @@
     const listaEl = document.getElementById('lista-tarefas');
 
     listaEl.addEventListener('click', async e => {
-      if (!podeAlterar) return;
       const linha = e.target.closest('.tarefa[data-id]');
       if (!linha) return;
       const id = Number(linha.dataset.id);
+      const t = itens.find(i => Number(i.id) === id);
+      if (!t) return;
+      if (Number(t.pode_alterar) !== 1) return;
+      if (!podeAlterar) return;
 
       if (e.target.closest('.btn-excluir')) {
         try {
@@ -276,9 +378,6 @@
         return;
       }
       if (modoEdicao) return;
-
-      const t = itens.find(i => i.id === id);
-      if (!t) return;
 
       const novoStatus = Number(t.feita) === 1 ? 0 : 1;
 
@@ -298,7 +397,7 @@
       const linha = e.target.closest('.tarefa');
       const id = Number(linha.dataset.id);
       const t = itens.find(i => i.id === id);
-      if (!t) return;
+      if (!t || Number(t.pode_alterar) !== 1) return;
       const valor = e.target.value.trim();
       const campo = alteraNome ? 'nome' : 'area';
       const dados = alteraNome ? { nomeServer: valor } : { areaServer: valor };
@@ -428,6 +527,7 @@
 
     renderTudo();
     carregarEventos();
+    })();
   </script>
 
   <script src="../js/menu.js"></script>
