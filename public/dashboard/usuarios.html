@@ -120,7 +120,7 @@
       <input type="text" id="edit-cpf" class="input-modal">
 
       <label>Cargo:</label>
-      <select id="edit-cargo" class="input-modal"></select>
+      <select id="edit-cargo" class="input-modal" onchange="atualizarAreaEdicao()"></select>
 
       <label>Área de Atuação:</label>
       <input type="text" id="edit-area" class="input-modal">
@@ -139,13 +139,14 @@
   <script>
     let listaUsuariosGlobal = [];
     let listaFiliaisGlobal = [];
+    const tokenGestao = sessionStorage.getItem("TOKEN_GESTAO") || sessionStorage.getItem("TOKEN_EVENTOS");
 
     function atualizarPagina() {
       let idEmpresa = sessionStorage.getItem("ID_EMPRESA");
 
-      if (!idEmpresa || idEmpresa === "undefined" || idEmpresa === "null") {
+      if (!tokenGestao || !idEmpresa || idEmpresa === "undefined" || idEmpresa === "null") {
         alert("Sessão expirada. Faça login novamente.");
-        window.location.href = "../index.html";
+        window.location.href = "../login.html";
         return;
       }
 
@@ -158,18 +159,23 @@
           listaFiliaisGlobal = filiais;
           popularSelectFiliaisFiltro();
           popularSelectFiliaisEdicao();
-          return fetch(`/professor/listar/${idEmpresa}`);
+          return fetch(`/professor/listar/${idEmpresa}`, {
+            headers: { Authorization: "Bearer " + tokenGestao }
+          });
         })
         .then(res => {
-          if (!res.ok) throw new Error("Não foi possível carregar os usuários.");
+          if (!res.ok) {
+            if (res.status === 401) window.location.href = "../login.html";
+            return res.text().then(texto => { throw new Error(texto || "Não foi possível carregar os usuários."); });
+          }
           return res.json();
         })
         .then(usuarios => {
-          listaUsuariosGlobal = filtrarPorHierarquia(Array.isArray(usuarios) ? usuarios : []);
+          listaUsuariosGlobal = Array.isArray(usuarios) ? usuarios : [];
           exibirUsuarios(listaUsuariosGlobal);
           popularSelectsDinamicos(listaUsuariosGlobal);
         })
-        .catch(err => console.error("Erro ao carregar dados: ", err));
+        .catch(err => alert(err.message));
     }
 
     function normalizarCargo(cargo) {
@@ -186,28 +192,6 @@
       return normalizado.indexOf("coordenador") === 0 || normalizado.indexOf("coordenadora") === 0;
     }
 
-    function ehNivelAdministrativo(nivel) {
-      return normalizarCargo(nivel) === "administrativo";
-    }
-
-    function filtrarPorHierarquia(usuarios) {
-      let cargoLogado = normalizarCargo(sessionStorage.getItem("CARGO_USUARIO"));
-      let ehDiretor = cargoLogado.indexOf("diretor") === 0;
-      let ehCoordenador = cargoLogado.indexOf("coordenador") === 0;
-
-      if (!ehDiretor && !ehCoordenador) return usuarios;
-
-      return usuarios.filter(function (usuario) {
-        let cargoUsuario = normalizarCargo(usuario.cargo);
-        let usuarioEhDiretor = cargoUsuario.indexOf("diretor") === 0;
-        let usuarioEhCoordenador = cargoUsuario.indexOf("coordenador") === 0 || cargoUsuario.indexOf("coordenadora") === 0;
-
-        if (ehDiretor && usuarioEhDiretor) return false;
-        if (ehCoordenador && (usuarioEhDiretor || usuarioEhCoordenador)) return false;
-        return true;
-      });
-    }
-
     function exibirUsuarios(usuarios) {
       let tbody = document.getElementById("tabela-usuarios");
       tbody.innerHTML = "";
@@ -217,15 +201,12 @@
         return;
       }
 
-      let cargoLogado = sessionStorage.getItem("CARGO_USUARIO") || "";
-      let ehDiretorGeralOuAdmin = cargoLogado === "Diretor Geral" || cargoLogado === "Administrador";
-      let ehDiretorFilial = cargoLogado === "Diretor";
-      let ehCoordenador = ehCargoCoordenacao(cargoLogado);
-      let nivelAdministrativo = ehNivelAdministrativo(sessionStorage.getItem("NIVEL_ACESSO"));
+      let ehDiretor = sessionStorage.getItem("TIPO_CONTA") === "empresa";
+      let ehCoordenador = ehCargoCoordenacao(sessionStorage.getItem("CARGO_USUARIO"));
 
       for (let i = 0; i < usuarios.length; i++) {
         let usuario = usuarios[i];
-        let podeGerenciarUsuario = nivelAdministrativo && (ehDiretorGeralOuAdmin || ehDiretorFilial || (ehCoordenador && ehCargoProfessor(usuario.cargo)));
+        let podeGerenciarUsuario = ehDiretor || (ehCoordenador && ehCargoProfessor(usuario.cargo));
 
         let linha = document.createElement("tr");
         adicionarCelula(linha, valorSeguro(usuario.nome));
@@ -345,13 +326,13 @@
       document.getElementById("edit-area").value = valorSeguro(usuario.area_atuacao, "");
       document.getElementById("edit-filial").value = usuario.id_unidade;
 
-      let cargoLogado = sessionStorage.getItem("CARGO_USUARIO") || "Diretor";
-      let ehCoordenador = ehCargoCoordenacao(cargoLogado);
+      let ehCoordenador = ehCargoCoordenacao(sessionStorage.getItem("CARGO_USUARIO"));
       let selectCargo = document.getElementById("edit-cargo");
       selectCargo.innerHTML = "";
 
       fetch("/permissoes/cargos")
         .then(function (resposta) {
+          if (!resposta.ok) throw new Error("Não foi possível carregar os cargos.");
           return resposta.json();
         })
         .then(function (cargos) {
@@ -359,17 +340,24 @@
 
           for (var i = 0; i < cargos.length; i++) {
             if (ehCoordenador && !ehCargoProfessor(cargos[i].nome)) continue;
+            if (normalizarCargo(cargos[i].nome) === "diretor geral" && cargos[i].nome !== usuario.cargo) continue;
             selectCargo.add(new Option(cargos[i].nome, cargos[i].nome));
           }
 
           selectCargo.value = usuario.cargo;
+          atualizarAreaEdicao();
         })
         .catch(function (erro) {
-          console.log(erro);
+          alert(erro.message);
         });
 
-      document.getElementById("edit-cargo").value = usuario.cargo || "Professor";
+      document.getElementById("edit-area").disabled = !ehCargoProfessor(usuario.cargo);
       document.getElementById("modal-editar").style.display = "flex";
+    }
+
+    function atualizarAreaEdicao() {
+      let cargo = document.getElementById("edit-cargo").value;
+      document.getElementById("edit-area").disabled = !ehCargoProfessor(cargo);
     }
 
     function fecharModal() {
@@ -384,25 +372,21 @@
       let cargo = document.getElementById("edit-cargo").value;
       let area = document.getElementById("edit-area").value;
       let idUnidade = document.getElementById("edit-filial").value;
-      let cargoUsuarioLogado = sessionStorage.getItem("CARGO_USUARIO");
-
-      if (!nome.trim() || !email.trim() || !cpf || !cargo || !area.trim() || !idUnidade) {
-        alert("Preencha nome, e-mail, CPF, cargo, área e filial antes de salvar.");
+      if (!nome.trim() || !email.trim() || !cpf || !cargo || !idUnidade || (ehCargoProfessor(cargo) && !area.trim())) {
+        alert("Preencha os campos obrigatórios antes de salvar. Professores precisam de uma área de atuação.");
         return;
       }
 
       fetch(`/professor/atualizar/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokenGestao },
         body: JSON.stringify({
           nome,
           email,
           cpf,
           cargo,
-          area,
-          idUnidade,
-          cargoUsuarioLogado,
-          nivelAcessoUsuarioLogado: sessionStorage.getItem("NIVEL_ACESSO")
+          area: ehCargoProfessor(cargo) ? area : null,
+          idUnidade
         })
       })
         .then(res => {
@@ -411,6 +395,7 @@
             fecharModal();
             atualizarPagina();
           } else {
+            if (res.status === 401) window.location.href = "../login.html";
             res.text().then(texto => alert(texto));
           }
         })
@@ -421,17 +406,14 @@
       if (confirm("Tem certeza de que deseja excluir este utilizador?")) {
         fetch(`/professor/deletar/${id}`, {
           method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            cargoUsuarioLogado: sessionStorage.getItem("CARGO_USUARIO"),
-            nivelAcessoUsuarioLogado: sessionStorage.getItem("NIVEL_ACESSO")
-          })
+          headers: { Authorization: "Bearer " + tokenGestao }
         })
           .then(res => {
             if (res.ok) {
               alert("Utilizador excluído com sucesso!");
               atualizarPagina();
             } else {
+              if (res.status === 401) window.location.href = "../login.html";
               res.text().then(texto => alert(texto || "Erro ao excluir o utilizador."));
             }
           })

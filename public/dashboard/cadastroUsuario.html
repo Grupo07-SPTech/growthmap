@@ -121,6 +121,8 @@
 
   <script src="../js/menu.js"></script>
   <script>
+    const tokenGestao = sessionStorage.getItem("TOKEN_GESTAO") || sessionStorage.getItem("TOKEN_EVENTOS");
+
     function carregarFiliais() {
       let idEmpresa = sessionStorage.getItem("ID_EMPRESA");
 
@@ -149,6 +151,10 @@
 
     function cadastrarProfessor(event) {
       event.preventDefault();
+      if (!tokenGestao) {
+        window.location.href = "../login.html";
+        return;
+      }
 
       let nome = document.getElementById("p-nome").value;
       let email = document.getElementById("p-email").value;
@@ -162,6 +168,7 @@
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: "Bearer " + tokenGestao
         },
         body: JSON.stringify({
           nome: nome,
@@ -178,6 +185,7 @@
             document.getElementById("modal-sucesso-cargo").textContent = cargo;
             document.getElementById("modal-cadastro-sucesso").style.display = "flex";
           } else {
+            if (resposta.status === 401) window.location.href = "../login.html";
             resposta.text().then(function (texto) {
               alert(texto);
             });
@@ -223,6 +231,7 @@
     function carregarCargos() {
       fetch("/permissoes/cargos")
         .then(function (resposta) {
+          if (!resposta.ok) throw new Error("Não foi possível carregar os cargos.");
           return resposta.json();
         })
         .then(function (cargos) {
@@ -233,15 +242,12 @@
           var soProfessor = logadoEhCoordenador();
 
           for (var i = 0; i < cargos.length; i++) {
-            if (soProfessor && normalizarTexto(cargos[i].nome).indexOf("professor") !== 0) {
+            var nome = normalizarTexto(cargos[i].nome);
+            if (nome === "diretor geral" || (soProfessor && nome.indexOf("professor") !== 0)) {
               continue;
             }
 
-            select.innerHTML += `
-                    <option value="${cargos[i].nome}">
-                        ${cargos[i].nome}
-                    </option>
-                `;
+            select.add(new Option(cargos[i].nome, cargos[i].nome));
           }
 
           // com um único cargo possível, já deixa selecionado
