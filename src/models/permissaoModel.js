@@ -9,7 +9,7 @@ function listarModulos() {
     return database.executar(instrucaoSql);
 }
 
-function listarCargos() {
+function listarCargos(idEmpresa) {
     var instrucaoSql = `
         SELECT
             c.id_cargo,
@@ -20,65 +20,58 @@ function listarCargos() {
         FROM cargo c
         LEFT JOIN cargo_modulo cm ON c.id_cargo = cm.fk_cargo
         LEFT JOIN modulo m ON cm.fk_modulo = m.id_modulo
+        WHERE c.fk_empresa = ?
         ORDER BY c.id_cargo;
     `;
 
-    return database.executar(instrucaoSql);
+    return database.executar(instrucaoSql, [idEmpresa]);
 }
 
-function cadastrar(nome, nivelAcesso) {
-    var instrucaoSql = `
-        INSERT INTO cargo (nome, nivel_acesso)
-        VALUES ('${nome}', '${nivelAcesso}');
-    `;
-
-    return database.executar(instrucaoSql);
+function buscarPorId(idCargo, idEmpresa) {
+    return database.executar("SELECT id_cargo, nome FROM cargo WHERE id_cargo = ? AND fk_empresa = ?;", [idCargo, idEmpresa]);
 }
 
-function cadastrarModulos(valores) {
-    var instrucaoSql = `
-        INSERT INTO cargo_modulo (fk_cargo, fk_modulo)
-        VALUES ${valores};
-    `;
+function cadastrarModulos(executar, idCargo, modulos) {
+    if (modulos.length === 0) return;
 
-    return database.executar(instrucaoSql);
+    var valores = modulos.map(function (idModulo) { return [idCargo, idModulo]; });
+    return executar("INSERT INTO cargo_modulo (fk_cargo, fk_modulo) VALUES ?;", [valores]);
 }
 
-function atualizar(id, nome, nivelAcesso) {
-    var instrucaoSql = `
-        UPDATE cargo
-        SET nome = '${nome}',
-            nivel_acesso = '${nivelAcesso}'
-        WHERE id_cargo = ${id};
-    `;
-
-    return database.executar(instrucaoSql);
+function cadastrar(idEmpresa, nome, nivelAcesso, modulos) {
+    return database.executarTransacao(async function (executar) {
+        var resultado = await executar(
+            "INSERT INTO cargo (fk_empresa, nome, nivel_acesso) VALUES (?, ?, ?);",
+            [idEmpresa, nome, nivelAcesso]
+        );
+        await cadastrarModulos(executar, resultado.insertId, modulos);
+        return resultado;
+    });
 }
 
-function removerModulos(idCargo) {
-    var instrucaoSql = `
-        DELETE FROM cargo_modulo
-        WHERE fk_cargo = ${idCargo};
-    `;
+function atualizar(idCargo, idEmpresa, nomeAnterior, nome, nivelAcesso, modulos) {
+    return database.executarTransacao(async function (executar) {
+        var resultado = await executar(
+            "UPDATE cargo SET nome = ?, nivel_acesso = ? WHERE id_cargo = ? AND fk_empresa = ? AND nome = ?;",
+            [nome, nivelAcesso, idCargo, idEmpresa, nomeAnterior]
+        );
+        if (resultado.affectedRows === 0) return resultado;
 
-    return database.executar(instrucaoSql);
+        await executar("DELETE FROM cargo_modulo WHERE fk_cargo = ?;", [idCargo]);
+        await cadastrarModulos(executar, idCargo, modulos);
+        return resultado;
+    });
 }
 
-function deletar(id) {
-    var instrucaoSql = `
-        DELETE FROM cargo
-        WHERE id_cargo = ${id};
-    `;
-
-    return database.executar(instrucaoSql);
+function deletar(idCargo, idEmpresa, nome) {
+    return database.executar("DELETE FROM cargo WHERE id_cargo = ? AND fk_empresa = ? AND nome = ?;", [idCargo, idEmpresa, nome]);
 }
 
 module.exports = {
     listarModulos,
     listarCargos,
+    buscarPorId,
     cadastrar,
-    cadastrarModulos,
     atualizar,
-    removerModulos,
     deletar
 };

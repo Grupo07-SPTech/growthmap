@@ -65,11 +65,27 @@ function cadastrar(nome, email, cnpj, senha) {
 
     var instrucaoSql = `
         INSERT INTO empresa (nome, email, cnpj, senha) 
-        VALUES ('${nome}', '${email}', '${cnpj}', '${senha}')
+        VALUES (?, ?, ?, ?);
     `;
 
-    console.log("Executando: " + instrucaoSql)
-    return database.executar(instrucaoSql);
+    return database.executarTransacao(async function (executar) {
+        var resultado = await executar(instrucaoSql, [nome, email, cnpj, senha]);
+        var idEmpresa = resultado.insertId;
+        await executar(`
+            INSERT INTO cargo (nome, nivel_acesso, fk_empresa)
+            VALUES ('Coordenador', 'Operacional', ?), ('Professor', 'Operacional', ?);
+        `, [idEmpresa, idEmpresa]);
+        await executar(`
+            INSERT INTO cargo_modulo (fk_cargo, fk_modulo)
+            SELECT c.id_cargo, m.id_modulo
+            FROM cargo c
+            CROSS JOIN modulo m
+            WHERE c.fk_empresa = ?
+              AND (m.nome IN ('Painel de Eventos', 'Filiais')
+                   OR (c.nome = 'Coordenador' AND m.nome = 'Gráficos / Dashboard'));
+        `, [idEmpresa]);
+        return resultado;
+    });
 }
 
 module.exports = {

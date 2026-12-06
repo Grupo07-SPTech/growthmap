@@ -9,9 +9,12 @@ var mySqlConfig = {
     port: process.env.DB_PORT
 };
 
-function executar(instrucao, parametros = []) {
+function ambienteConfigurado() {
+    return process.env.AMBIENTE_PROCESSO === "producao" || process.env.AMBIENTE_PROCESSO === "desenvolvimento";
+}
 
-    if (process.env.AMBIENTE_PROCESSO !== "producao" && process.env.AMBIENTE_PROCESSO !== "desenvolvimento") {
+function executar(instrucao, parametros = []) {
+    if (!ambienteConfigurado()) {
         console.log("\nO AMBIENTE (produção OU desenvolvimento) NÃO FOI DEFINIDO EM .env OU dev.env OU app.js\n");
         return Promise.reject("AMBIENTE NÃO CONFIGURADO EM .env");
     }
@@ -33,6 +36,33 @@ function executar(instrucao, parametros = []) {
     });
 }
 
+async function executarTransacao(operacao) {
+    if (!ambienteConfigurado()) {
+        throw new Error("AMBIENTE NÃO CONFIGURADO EM .env");
+    }
+
+    var conexao = mysql.createConnection(mySqlConfig).promise();
+    async function executarNaTransacao(instrucao, parametros = []) {
+        var [resultado] = await conexao.query(instrucao, parametros);
+        return resultado;
+    }
+
+    try {
+        await conexao.beginTransaction();
+        try {
+            var resultado = await operacao(executarNaTransacao);
+            await conexao.commit();
+            return resultado;
+        } catch (erro) {
+            await conexao.rollback();
+            throw erro;
+        }
+    } finally {
+        await conexao.end();
+    }
+}
+
 module.exports = {
-    executar
+    executar,
+    executarTransacao
 };

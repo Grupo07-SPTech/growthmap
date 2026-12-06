@@ -196,7 +196,62 @@ function buscarAtividadeRecente(idUnidade) {
     return database.executar(instrucaoSql);
 }
 
+/*
+ * Meta de registros da unidade no período (ano + semestre).
+ * É a MESMA tabela (meta_planejamento) que a dashboard do professor lê.
+ */
+function buscarMeta(idUnidade, ano, semestre) {
+    var instrucaoSql = `
+        SELECT meta_eventos
+        FROM meta_planejamento
+        WHERE id_unidade = ? AND ano = ? AND semestre = ?
+        ORDER BY id DESC
+        LIMIT 1;
+    `;
+    return database.executar(instrucaoSql, [idUnidade, ano, semestre]);
+}
+
+/*
+ * Grava a meta: atualiza a linha do período e, se ela ainda não existir, cria.
+ */
+function salvarMeta(idUnidade, ano, semestre, meta) {
+    var atualizar = `
+        UPDATE meta_planejamento
+        SET meta_eventos = ?
+        WHERE id_unidade = ? AND ano = ? AND semestre = ?;
+    `;
+    var inserir = `
+        INSERT INTO meta_planejamento (id_unidade, ano, semestre, meta_eventos)
+        VALUES (?, ?, ?, ?);
+    `;
+
+    return database.executar(atualizar, [meta, idUnidade, ano, semestre])
+        .then(function (resultado) {
+            if (resultado && resultado.affectedRows > 0) {
+                return resultado;
+            }
+            return database.executar(inserir, [idUnidade, ano, semestre, meta]);
+        });
+}
+
+/*
+ * Cargo e empresa de quem está tentando alterar a meta.
+ */
+function buscarPermissaoUsuario(idUsuario) {
+    var instrucaoSql = `
+        SELECT c.nome AS cargo, un.id_empresa
+        FROM usuario u
+        JOIN cargo c ON c.id_cargo = u.fk_cargo
+        JOIN unidade un ON un.id = u.id_unidade
+        WHERE u.id = ?;
+    `;
+    return database.executar(instrucaoSql, [idUsuario]);
+}
+
 module.exports = {
+    buscarMeta,
+    salvarMeta,
+    buscarPermissaoUsuario,
     listarUnidadesDaEmpresa,
     buscarDadosUnidade,
     buscarAreaMaisFraca,

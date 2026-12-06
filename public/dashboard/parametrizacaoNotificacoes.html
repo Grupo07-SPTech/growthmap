@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Growth Map | Notificações</title>
+  <link rel="stylesheet"
+    href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="../assets/logo/logos-sem-fundo/logo_com_escrita_all-branco.png">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/parametrizacaoNotificacoes.css">
+</head>
+
+<body onload="carregarParametros()">
+
+     <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
+    <i class="fi fi-rr-menu-burger"></i>
+  </button>
+  <div class="sidebar">
+    <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo">
+    <div class="nav-indicador" id="nav-indicador"></div>
+
+    <div class="nav-item">
+      <a href="./acessoRapido.html"><i class="fi fi-rr-apps"></i></a>
+    </div>
+    <div class="nav-item">
+      <a href="./painelEventos.html"><i class="fi fi-rr-calendar"></i></a>
+    </div>
+    <div class="nav-item">
+      <a href="./filiais.html"><i class="fi fi-rr-home"></i></a>
+    </div>
+    <div class="nav-item">
+      <a href="./dashboardDiretorGeral.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
+    </div>
+    <div class="nav-item">
+      <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
+    </div>
+    <div class="nav-item ativo">
+        <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
+    </div>
+    <a href="./perfilUsuario.html">
+      <div class="perfil"></div>
+    </a>
+    <div class="sair">
+      <a href="../index.html" onclick="sessionStorage.clear()">Sair</a>
+    </div>
+  </div>
+  <div class="conteudo">
+    <h1 class="titulo">Parametrização de <span>Notificações</span></h1>
+
+    <form id="form-parametros" onsubmit="salvarParametros(event)">
+      <fieldset id="campos" disabled>
+        <div class="grade">
+          <section class="card">
+            <div class="cartao-topo">
+              <span class="cartao-icone"><i class="fi fi-rr-user-add"></i></span>
+              <div class="cartao-texto">
+                <h2>E-mail de cadastro</h2>
+                <p>Enviado quando uma pessoa é cadastrada.</p>
+              </div>
+              <label class="chave">
+                <input type="checkbox" id="n-cadastro" aria-label="Ativar e-mail de cadastro">
+                <span></span>
+              </label>
+            </div>
+            <p class="dados">Dados enviados: nome e e-mail.</p>
+          </section>
+
+          <section class="card">
+            <div class="cartao-topo">
+              <span class="cartao-icone azul"><i class="fi fi-rr-calendar"></i></span>
+              <div class="cartao-texto">
+                <h2>E-mail de evento</h2>
+                <p>Avisa sobre um evento do calendário.</p>
+              </div>
+              <label class="chave">
+                <input type="checkbox" id="n-evento" aria-label="Ativar e-mail de evento" onchange="atualizarAreas()">
+                <span></span>
+              </label>
+            </div>
+
+            <fieldset id="grupo-areas" class="areas">
+              <legend>Áreas que recebem o aviso</legend>
+              <label><input type="checkbox" name="area" value="Ciências Exatas"><span>Ciências Exatas</span></label>
+              <label><input type="checkbox" name="area" value="Ciências Naturais"><span>Ciências Naturais</span></label>
+              <label><input type="checkbox" name="area" value="Ciências Humanas"><span>Ciências Humanas</span></label>
+              <label><input type="checkbox" name="area" value="Linguagens"><span>Linguagens</span></label>
+            </fieldset>
+            <p class="dados">Dados enviados: nome, e-mail, evento, área e data.</p>
+          </section>
+        </div>
+
+        <div class="rodape">
+          <button type="submit" class="btn-principal">Salvar preferências</button>
+        </div>
+      </fieldset>
+      <p id="mensagem" class="mensagem" role="status">Carregando...</p>
+    </form>
+  </div>
+
+  <script src="../js/menu.js"></script>
+  <script>
+    function mostrarMensagem(texto, tipo) {
+      let paragrafo = document.getElementById("mensagem");
+      paragrafo.textContent = texto;
+      paragrafo.className = "mensagem " + (tipo || "");
+    }
+
+    function atualizarAreas() {
+      document.getElementById("grupo-areas").disabled = !document.getElementById("n-evento").checked;
+    }
+
+    function carregarParametros() {
+      let idEmpresa = sessionStorage.getItem("ID_EMPRESA");
+
+      if (!idEmpresa) {
+        mostrarMensagem("Sessão não encontrada. Faça login novamente.", "erro");
+        return;
+      }
+
+      fetch(`/notificacoes/parametros/${idEmpresa}`)
+        .then(function (resposta) {
+          if (!resposta.ok) throw new Error("Status " + resposta.status);
+          return resposta.json();
+        })
+        .then(function (parametros) {
+          document.getElementById("n-cadastro").checked = parametros.cadastroAtivo;
+          document.getElementById("n-evento").checked = parametros.eventoAtivo;
+
+
+          let caixas = document.getElementsByName("area");
+          for (let i = 0; i < caixas.length; i++) {
+            caixas[i].checked = parametros.areas.indexOf(caixas[i].value) >= 0;
+          }
+
+          atualizarAreas();
+          document.getElementById("campos").disabled = false;
+          mostrarMensagem("");
+        })
+        .catch(function (erro) {
+          console.error("Erro ao carregar parâmetros:", erro);
+          mostrarMensagem("Não foi possível carregar as preferências. Recarregue a página.", "erro");
+        });
+    }
+
+    function salvarParametros(event) {
+      event.preventDefault();
+
+      let idEmpresa = sessionStorage.getItem("ID_EMPRESA");
+      let eventoAtivo = document.getElementById("n-evento").checked;
+      let caixas = document.getElementsByName("area");
+      let areas = [];
+
+      for (let i = 0; i < caixas.length; i++) {
+        if (caixas[i].checked) {
+          areas.push(caixas[i].value);
+        }
+      }
+
+      if (eventoAtivo && areas.length == 0) {
+        mostrarMensagem("Selecione pelo menos uma área ou desative o e-mail de evento.", "erro");
+        return;
+      }
+
+      mostrarMensagem("Salvando...");
+
+      fetch(`/notificacoes/parametros/${idEmpresa}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cadastroAtivo: document.getElementById("n-cadastro").checked,
+          eventoAtivo: eventoAtivo,
+          areas: areas
+        })
+      })
+        .then(function (resposta) {
+          if (!resposta.ok) throw new Error("Status " + resposta.status);
+          mostrarMensagem("Preferências salvas.", "sucesso");
+        })
+        .catch(function (erro) {
+          console.error("Erro ao salvar parâmetros:", erro);
+          mostrarMensagem("Não foi possível salvar. Tente novamente.", "erro");
+        });
+    }
+  </script>
+  <script src="../js/controleAcesso.js"></script>
+</body>
+
+</html>

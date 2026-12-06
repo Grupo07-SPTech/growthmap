@@ -13,9 +13,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 
-<body onload="carregarFiliais(); carregarCargos()">
+<body onload="carregarFiliais(); carregarCargos(); atualizarCampoArea()">
 
-  <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
+       <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
     <i class="fi fi-rr-menu-burger"></i>
   </button>
   <div class="sidebar">
@@ -32,22 +32,27 @@
       <a href="./filiais.html"><i class="fi fi-rr-home"></i></a>
     </div>
     <div class="nav-item">
-      <a href="./dashboardProfessor.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
+      <a href="./dashboardDiretorGeral.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
     </div>
     <div class="nav-item ativo">
       <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
     </div>
+    <div class="nav-item">
+        <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
+    </div>
     <a href="perfilUsuario.html">
       <div class="perfil"></div>
     </a>
-    <div class="sair"><a href="../index.html">Sair</a></div>
+    <div class="sair">
+      <a href="../index.html" onclick="sessionStorage.clear()">Sair</a>
+    </div>
   </div>
 
   <div class="conteudo">
     <h1 class="titulo">Cadastro de <span>Usuário</span></h1>
 
     <div class="card form-card">
-      <form id="form-professor" onsubmit="cadastrarProfessor(event)">
+      <form id="form-professor" onsubmit="cadastrarProfessor(event)" onreset="setTimeout(atualizarCampoArea, 0)">
         <div class="form-grupo">
           <label>Nome Completo:</label>
           <input type="text" id="p-nome" required placeholder="Ex.: Carlos Alberto Souza">
@@ -65,7 +70,7 @@
         </div>
 
         <div class="form-linha">
-          <div class="form-grupo">
+          <div class="form-grupo" id="grupo-area">
             <label>Área de Atuação:</label>
             <select id="p-area" required>
               <option value="" disabled selected>Selecione a área...</option>
@@ -87,7 +92,7 @@
         <div class="form-linha">
           <div class="form-grupo">
             <label>Cargo:</label>
-            <select id="p-cargo" required>
+            <select id="p-cargo" required onchange="atualizarCampoArea()">
               <option value="">Selecione o cargo...</option>
             </select>
           </div>
@@ -116,6 +121,8 @@
 
   <script src="../js/menu.js"></script>
   <script>
+    const tokenGestao = sessionStorage.getItem("TOKEN_GESTAO") || sessionStorage.getItem("TOKEN_EVENTOS");
+
     function carregarFiliais() {
       let idEmpresa = sessionStorage.getItem("ID_EMPRESA");
 
@@ -144,35 +151,43 @@
 
     function cadastrarProfessor(event) {
       event.preventDefault();
+      if (!tokenGestao) {
+        window.location.href = "../login.html";
+        return;
+      }
 
       let nome = document.getElementById("p-nome").value;
       let email = document.getElementById("p-email").value;
       let cpf = document.getElementById("p-cpf").value.replace(/\D/g, "");
       let area = document.getElementById("p-area").value;
       let idUnidade = document.getElementById("p-filial").value;
-      var cargo = document.getElementById("p-cargo").value;
+      var selectCargo = document.getElementById("p-cargo");
+      var idCargo = selectCargo.value;
+      var nomeCargo = selectCargo.selectedOptions[0]?.text;
       var senha = document.getElementById("p-senha").value;
 
       fetch("/professor/cadastrar", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: "Bearer " + tokenGestao
         },
         body: JSON.stringify({
           nome: nome,
           email: email,
           cpf: cpf,
-          area: area,
+          area: cargoSelecionadoEhProfessor() ? area : null,
           idUnidade: idUnidade,
-          cargo: cargo,
+          idCargo: idCargo,
           senha: senha
         }),
       })
         .then(function (resposta) {
           if (resposta.ok) {
-            document.getElementById("modal-sucesso-cargo").textContent = cargo;
+            document.getElementById("modal-sucesso-cargo").textContent = nomeCargo;
             document.getElementById("modal-cadastro-sucesso").style.display = "flex";
           } else {
+            if (resposta.status === 401) window.location.href = "../login.html";
             resposta.text().then(function (texto) {
               alert(texto);
             });
@@ -188,9 +203,40 @@
       window.location = "./usuarios.html";
     }
 
+    function normalizarTexto(texto) {
+      return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+    }
+
+    // Coordenador cadastra apenas professores (mesma regra da tela de usuários)
+    function logadoEhCoordenador() {
+      return normalizarTexto(sessionStorage.getItem("CARGO_USUARIO")).indexOf("coordenador") === 0;
+    }
+
+    function cargoSelecionadoEhProfessor() {
+      let opcao = document.getElementById("p-cargo").selectedOptions[0];
+      return normalizarTexto(opcao?.text).indexOf("professor") === 0;
+    }
+
+    // Área de atuação só existe (e só é obrigatória) para o cargo Professor
+    function atualizarCampoArea() {
+      var grupo = document.getElementById("grupo-area");
+      var area = document.getElementById("p-area");
+      var exige = cargoSelecionadoEhProfessor();
+
+      grupo.style.display = exige ? "" : "none";
+      area.required = exige;
+
+      if (!exige) {
+        area.value = "";
+      }
+    }
+
     function carregarCargos() {
-      fetch("/permissoes/cargos")
+      fetch("/permissoes/cargos", {
+        headers: { Authorization: "Bearer " + tokenGestao }
+      })
         .then(function (resposta) {
+          if (!resposta.ok) throw new Error("Não foi possível carregar os cargos.");
           return resposta.json();
         })
         .then(function (cargos) {
@@ -198,13 +244,23 @@
 
           select.innerHTML = '<option value="">Selecione o cargo...</option>';
 
+          var soProfessor = logadoEhCoordenador();
+
           for (var i = 0; i < cargos.length; i++) {
-            select.innerHTML += `
-                    <option value="${cargos[i].nome}">
-                        ${cargos[i].nome}
-                    </option>
-                `;
+            var nome = normalizarTexto(cargos[i].nome);
+            if (nome === "diretor geral" || (soProfessor && nome.indexOf("professor") !== 0)) {
+              continue;
+            }
+
+            select.add(new Option(cargos[i].nome, cargos[i].id_cargo));
           }
+
+          // com um único cargo possível, já deixa selecionado
+          if (soProfessor && select.options.length === 2) {
+            select.selectedIndex = 1;
+          }
+
+          atualizarCampoArea();
         })
         .catch(function (erro) {
           console.log(erro);

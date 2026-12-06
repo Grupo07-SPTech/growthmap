@@ -1,5 +1,6 @@
 var empresaModel = require("../models/empresaModel");
 var notificacaoService = require("../services/notificacaoService");
+var sessaoEventos = require("../sessaoEventos");
 
 function autenticar(req, res) {
     var email = req.body.email;
@@ -21,7 +22,8 @@ function autenticar(req, res) {
                         nome: resultadoAutenticar[0].nome,
                         email: resultadoAutenticar[0].email,
                         cnpj: resultadoAutenticar[0].cnpj,
-                        idUsuario: resultadoAutenticar[0].idUsuario
+                        idUsuario: resultadoAutenticar[0].idUsuario,
+                        tokenGestao: sessaoEventos.criar(resultadoAutenticar[0].id, "empresa")
                     });
                 } else if (resultadoAutenticar.length == 0) {
                     res.status(403).send("Email e/ou senha inválido(s)");

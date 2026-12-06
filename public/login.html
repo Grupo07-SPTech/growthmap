@@ -102,6 +102,7 @@
                      sessionStorage.setItem("CARGO_USUARIO", empresa.cargo || "Diretor Geral");
                      sessionStorage.setItem("NIVEL_ACESSO", "Administrativo");
                      sessionStorage.setItem("TIPO_CONTA", "empresa");
+                     sessionStorage.setItem("TOKEN_GESTAO", empresa.tokenGestao);
 
                      redirecionarComModal("Login realizado!", "Redirecionando para o seu painel...", "./dashboard/acessoRapido.html");
                   });

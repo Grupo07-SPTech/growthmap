@@ -17,4 +17,9 @@ router.get("/dados/:idUnidade", function (req, res) {
     ctrl.obterDadosDashboard(req, res);
 });
 
+/* Define a meta de registros da unidade (lida também pela dashboard do professor) */
+router.put("/meta/:idUnidade", function (req, res) {
+    ctrl.atualizarMeta(req, res);
+});
+
 module.exports = router;
