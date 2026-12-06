@@ -6,7 +6,7 @@ FROM node:22-alpine
 WORKDIR /app
 
 #Instalar pacotes do python da simbiose
-RUN apk add --no-cache python3 py3-numpy py3-matplotlib py3-pillow py3-openpyxl py3-pymysql
+RUN apk add --no-cache python3 py3-numpy py3-matplotlib py3-pillow py3-openpyxl py3-pymysql py3-cryptography
 
 # Copia as configurações do projeto
 COPY package.json ./
