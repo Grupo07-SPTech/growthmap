@@ -378,8 +378,13 @@
     let idUnidade = document.getElementById("edit-filial").value;
     let cargoUsuarioLogado = sessionStorage.getItem("CARGO_USUARIO");
 
-    if (!nome.trim() || !email.trim() || !cpf || !cargo || !area.trim() || !idUnidade) {
-      alert("Preencha nome, e-mail, CPF, cargo, área e filial antes de salvar.");
+    if (!nome.trim() || !email.trim() || !cpf || !cargo || !idUnidade) {
+      alert("Preencha nome, e-mail, CPF, cargo e filial antes de salvar.");
+      return;
+    }
+
+    if (ehCargoProfessor(cargo) && !area.trim()) {
+      alert("Informe a área de atuação do professor antes de salvar.");
       return;
     }
 
