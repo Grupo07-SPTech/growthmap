@@ -51,38 +51,35 @@
 <body>
     <script src="/js/relatorios.js"></script>
 
-        <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
-    <i class="fi fi-rr-menu-burger"></i>
-  </button>
-  <div class="sidebar">
-    <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo">
-    <div class="nav-indicador" id="nav-indicador"></div>
+    <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
+        <i class="fi fi-rr-menu-burger"></i>
+    </button>
 
-    <div class="nav-item">
-      <a href="./acessoRapido.html"><i class="fi fi-rr-apps"></i></a>
+    <!-- ── Sidebar ──────────────────────────────────────────────────── -->
+    <div class="sidebar">
+        <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo Growth Map">
+        <div class="nav-indicador" id="nav-indicador"></div>
+        <div class="nav-item">
+            <a href="./acessoRapido.html"><i class="fi fi-rr-apps"></i></a>
+        </div>
+        <div class="nav-item">
+            <a href="./painelEventos.html"><i class="fi fi-rr-calendar"></i></a>
+        </div>
+        <div class="nav-item">
+            <a href="./filiais.html"><i class="fi fi-rr-home"></i></a>
+        </div>
+        <div class="nav-item ativo">
+            <a href="./dashboardCoordenador.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
+        </div>
+        <div class="nav-item">
+            <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
+        </div>
+        <a href="perfilUsuario.html">
+            <div class="perfil"></div>
+        </a>
+        <div class="sair"><a href="../index.html">Sair</a></div>
     </div>
-    <div class="nav-item">
-      <a href="./painelEventos.html"><i class="fi fi-rr-calendar"></i></a>
-    </div>
-    <div class="nav-item">
-      <a href="./filiais.html"><i class="fi fi-rr-home"></i></a>
-    </div>
-    <div class="nav-item ativo">
-      <a href="./dashboardCoordenador.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
-    </div>
-    <div class="nav-item">
-      <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
-    </div>
-    <div class="nav-item">
-        <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
-    </div>
-    <a href="perfilUsuario.html">
-      <div class="perfil"></div>
-    </a>
-    <div class="sair">
-      <a href="../index.html" onclick="sessionStorage.clear()">Sair</a>
-    </div>
-  </div>
+
     <!-- ── Conteúdo principal ───────────────────────────────────────── -->
     <div class="conteudo">
 
@@ -280,16 +277,6 @@
             var unidadeAtual = null;
 
             var professoresCache = [];
-
-            /* ── Meta persiste no localStorage por unidade ───────────────── */
-            function chaveMetaLocal(id) { return 'meta_coordenador_' + id; }
-            function carregarMetaLocal(id) {
-                var v = localStorage.getItem(chaveMetaLocal(id));
-                return v ? parseInt(v, 10) : 10;
-            }
-            function salvarMetaLocal(id, valor) {
-                localStorage.setItem(chaveMetaLocal(id), String(valor));
-            }
 
             /* ── Helpers ─────────────────────────────────────────────────── */
             function $(id) { return document.getElementById(id); }
@@ -515,13 +502,42 @@
             $('btn-fechar-meta') && $('btn-fechar-meta').addEventListener('click', function () {
                 fecharModal('meta-overlay');
             });
-            $('btn-salvar-meta') && $('btn-salvar-meta').addEventListener('click', function () {
+            $('btn-salvar-meta') && $('btn-salvar-meta').addEventListener('click', async function () {
                 var val = parseInt(($('meta-input') || {}).value, 10);
-                if (!val || val < 1) return;
-                metaAtual = val;
-                if (unidadeAtual) salvarMetaLocal(unidadeAtual.id, val);
-                renderizarMeta();
-                fecharModal('meta-overlay');
+                if (!val || val < 1 || val > 999) {
+                    alert('Informe uma meta de 1 a 999.');
+                    return;
+                }
+                if (!unidadeAtual) return;
+
+                var botao = $('btn-salvar-meta');
+                botao.disabled = true;
+
+                try {
+                    /* grava no banco: a dashboard do professor lê esta mesma meta */
+                    var res = await fetch('/dashboardCoordenador/meta/' + unidadeAtual.id, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            meta: val,
+                            idUsuario: Number(sessionStorage.getItem('ID_USUARIO'))
+                        })
+                    });
+
+                    if (!res.ok) {
+                        var err = await res.json().catch(function () { return {}; });
+                        throw new Error(err.mensagem || 'Não foi possível salvar a meta.');
+                    }
+
+                    metaAtual = val;
+                    renderizarMeta();
+                    fecharModal('meta-overlay');
+                } catch (erro) {
+                    console.error('[dashboardCoordenador] Erro ao salvar meta:', erro);
+                    alert(erro.message || 'Não foi possível salvar a meta.');
+                } finally {
+                    botao.disabled = false;
+                }
             });
             $('meta-overlay') && $('meta-overlay').addEventListener('click', function (e) {
                 if (e.target === this) fecharModal('meta-overlay');
@@ -568,7 +584,7 @@
 
                     /* KPI 3 */
                     registrosAtuais = d.totalRegistros || 0;
-                    metaAtual = carregarMetaLocal(idUnidade);
+                    metaAtual = Number(d.metaRegistros) || 10;
                     renderizarMeta();
 
                     /* Gráfico 1 */
