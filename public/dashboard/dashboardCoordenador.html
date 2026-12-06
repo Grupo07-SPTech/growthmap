@@ -13,6 +13,39 @@
     <link rel="stylesheet" href="./css/dashboardCoordenador.css">
     <link rel="icon" href="../assets/logo/logos-sem-fundo/logo_com_escrita_all-branco.png">
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <style>
+        /* Seletor de filial (canto superior direito) */
+        .seletor-unidade { position: relative; }
+        .seletor-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #f5ebef; color: #7a1f3d;
+            border: 1px solid rgba(122, 31, 61, 0.25); border-radius: 12px;
+            padding: 10px 14px; font: 600 13px 'Poppins', sans-serif; cursor: pointer;
+            transition: background .15s;
+        }
+        .seletor-btn:hover { background: #efdce3; }
+        .seletor-seta { font-size: 14px; display: flex; transition: transform .2s; }
+        .seletor-unidade.aberto .seletor-seta { transform: rotate(180deg); }
+        .unidades-painel {
+            display: none; position: absolute; top: calc(100% + 8px); right: 0;
+            width: min(320px, 85vw); max-height: 340px; overflow-y: auto;
+            background: #fff; border-radius: 14px; padding: 12px;
+            border: 1px solid rgba(122, 31, 61, 0.12);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18); z-index: 60;
+        }
+        .seletor-unidade.aberto .unidades-painel { display: block; }
+        .unidades-titulo { color: #7a1f3d; font: 600 13px 'Poppins', sans-serif; padding: 4px 8px 10px; }
+        .unidade-item {
+            display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left;
+            border: none; background: none; padding: 10px 12px; border-radius: 10px;
+            cursor: pointer; font-family: 'Poppins', sans-serif;
+        }
+        .unidade-item:hover { background: #f5ebef; }
+        .unidade-item.ativa { background: #f5ebef; box-shadow: inset 0 0 0 1px #7a1f3d; }
+        .unidade-item strong { color: #7a1f3d; font-size: 13px; font-weight: 600; }
+        .unidade-item span { color: #666; font-size: 12px; }
+        .unidades-vazio { color: #888; font: 400 13px 'Poppins', sans-serif; margin: 0; padding: 8px; }
+    </style>
 </head>
 
 <body>
@@ -66,9 +99,17 @@
                 </div>
             </div>
 
-            <div class="card_upper">
-                <i class="fi fi-rr-home" style="margin-right:6px;font-size:13px;"></i>
-                <span id="badge-unidade">Carregando...</span>
+            <div class="seletor-unidade" id="seletor-unidade">
+                <button type="button" class="card_upper seletor-btn" id="btn-unidades"
+                    aria-haspopup="true" aria-expanded="false" title="Trocar de filial">
+                    <i class="fi fi-rr-home" style="font-size:13px;"></i>
+                    <span id="badge-unidade">Carregando...</span>
+                    <i class="fi fi-rr-angle-small-down seletor-seta"></i>
+                </button>
+                <div class="unidades-painel" id="unidades-painel" role="dialog" aria-label="Selecionar filial">
+                    <div class="unidades-titulo">Selecionar filial</div>
+                    <div id="unidades-lista"><p class="unidades-vazio">Carregando filiais...</p></div>
+                </div>
             </div>
         </div>
 
@@ -484,8 +525,8 @@
             });
 
             /* ── Carregamento da API ──────────────────────────────────────── */
-            async function carregarDashboard() {
-                var idUnidade = Number(sessionStorage.getItem('ID_UNIDADE'));
+            async function carregarDashboard(idUnidadeEscolhida) {
+                var idUnidade = Number(idUnidadeEscolhida) || idUnidadeAtual();
                 var idUsuario = Number(sessionStorage.getItem('ID_USUARIO'));
 
                 if (!idUnidade || !idUsuario) {
@@ -500,6 +541,10 @@
                         throw new Error(err.mensagem || 'Falha ao carregar dados.');
                     }
                     var d = await res.json();
+
+                    /* guarda a filial em exibição (a do login continua em ID_UNIDADE) */
+                    sessionStorage.setItem('UNIDADE_DASHBOARD', String(idUnidade));
+                    renderizarUnidades();
 
                     console.log("UNIDADE:", d.unidade);
                     console.log("VARIAÇÃO MÉDIA:", d.variacaoMedia);
@@ -553,11 +598,95 @@
 
                 } catch (erro) {
                     console.error('[dashboardCoordenador] Erro ao carregar dados:', erro);
+                    setText('badge-unidade', 'Erro ao carregar filial');
                 }
             }
 
+            /* ── Seletor de filial (canto superior direito) ──────────────── */
+            var unidadesCache = [];
+
+            function idUnidadeAtual() {
+                return Number(sessionStorage.getItem('UNIDADE_DASHBOARD')) ||
+                    Number(sessionStorage.getItem('ID_UNIDADE'));
+            }
+
+            function alternarPainelUnidades(abrir) {
+                var caixa = $('seletor-unidade');
+                if (!caixa) return;
+                var vaiAbrir = typeof abrir === 'boolean' ? abrir : !caixa.classList.contains('aberto');
+                caixa.classList.toggle('aberto', vaiAbrir);
+                $('btn-unidades').setAttribute('aria-expanded', String(vaiAbrir));
+            }
+
+            function renderizarUnidades() {
+                var lista = $('unidades-lista');
+                if (!lista) return;
+                lista.innerHTML = '';
+
+                if (!unidadesCache.length) {
+                    var vazio = document.createElement('p');
+                    vazio.className = 'unidades-vazio';
+                    vazio.textContent = 'Nenhuma filial encontrada.';
+                    lista.appendChild(vazio);
+                    return;
+                }
+
+                var atual = idUnidadeAtual();
+                unidadesCache.forEach(function (u) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'unidade-item' + (Number(u.id) === atual ? ' ativa' : '');
+
+                    var nome = document.createElement('strong');
+                    nome.textContent = u.nome;
+                    var local = document.createElement('span');
+                    local.textContent = u.nome_municipio + ' / ' + u.uf;
+
+                    btn.appendChild(nome);
+                    btn.appendChild(local);
+                    btn.addEventListener('click', function () { selecionarUnidade(u.id); });
+                    lista.appendChild(btn);
+                });
+            }
+
+            function selecionarUnidade(id) {
+                sessionStorage.setItem('UNIDADE_DASHBOARD', String(id));
+                alternarPainelUnidades(false);
+                renderizarUnidades();
+                setText('badge-unidade', 'Carregando...');
+                carregarDashboard(id);
+            }
+
+            async function carregarUnidades() {
+                var idEmpresa = Number(sessionStorage.getItem('ID_EMPRESA'));
+                if (!idEmpresa) return;
+
+                try {
+                    var res = await fetch('/dashboardCoordenador/unidades/' + idEmpresa);
+                    if (!res.ok) throw new Error('Falha ao carregar as filiais.');
+                    unidadesCache = await res.json();
+                } catch (erro) {
+                    console.error('[dashboardCoordenador] Erro ao carregar filiais:', erro);
+                    unidadesCache = [];
+                }
+                renderizarUnidades();
+            }
+
+            $('btn-unidades') && $('btn-unidades').addEventListener('click', function (e) {
+                e.stopPropagation();
+                alternarPainelUnidades();
+            });
+            document.addEventListener('click', function (e) {
+                var caixa = $('seletor-unidade');
+                if (caixa && !caixa.contains(e.target)) alternarPainelUnidades(false);
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') alternarPainelUnidades(false);
+            });
+
             /* ── Inicialização ───────────────────────────────────────────── */
             window.onload = function () {
+                carregarUnidades();
                 carregarDashboard();
             };
 
