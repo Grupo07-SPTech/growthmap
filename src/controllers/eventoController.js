@@ -47,7 +47,20 @@ async function verificarAcesso(req, res, exigeAlteracao) {
         res.status(500).send("Não foi possível verificar o acesso aos eventos.");
     }
 }
+function listarFiliais(req, res) {
+    var conta = sessaoEventos.identificarConta(req);
+    if (!conta || conta.tipo !== "empresa") {
+        return res.status(403).send("Apenas a conta da empresa pode consultar suas filiais.");
+    }
 
+    eventoModel.listarFiliaisPorEmpresa(conta.id)
+        .then(function (resultado) {
+            res.status(200).json(resultado);
+        })
+        .catch(function (erro) {
+            responderErro(res, erro, "Não foi possível listar as filiais da empresa.");
+        });
+}
 async function listar(req, res) {
     var idUsuario = await verificarAcesso(req, res, false);
     if (!idUsuario) return;
@@ -152,5 +165,6 @@ module.exports = {
     listar,
     cadastrar,
     atualizar,
-    deletar
+    deletar,
+    listarFiliais
 };
