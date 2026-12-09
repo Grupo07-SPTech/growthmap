@@ -27,35 +27,66 @@
     <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
         <i class="fi fi-rr-menu-burger"></i>
     </button>
-    <div class="sidebar">
-        <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo">
-        <div class="nav-indicador" id="nav-indicador"></div>
+<div class="sidebar">
+    <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo GrowthMap">
+    <div class="nav-indicador" id="nav-indicador"></div>
 
-        <div class="nav-item">
-            <a href="./acessoRapido.html"><i class="fi fi-rr-apps"></i></a>
-        </div>
-        <div class="nav-item">
-            <a href="./painelEventos.html"><i class="fi fi-rr-calendar"></i></a>
-        </div>
-        <div class="nav-item">
-            <a href="./filiais.html"><i class="fi fi-rr-home"></i></a>
-        </div>
-        <div class="nav-item ativo">
-            <a href="./dashboardDiretorGeral.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
-        </div>
-        <div class="nav-item">
-            <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
-        </div>
-        <div class="nav-item">
-            <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
-        </div>
-        <a href="perfilUsuario.html">
-            <div class="perfil"></div>
+    <div class="nav-item">
+        <a href="./acessoRapido.html" title="Acesso rápido">
+            <i class="fi fi-rr-apps"></i>
+            <span class="nav-texto">Acesso rápido</span>
         </a>
-        <div class="sair">
-            <a href="../index.html" onclick="sessionStorage.clear()">Sair</a>
-        </div>
     </div>
+
+    <div class="nav-item">
+        <a href="./painelEventos.html" title="Eventos">
+            <i class="fi fi-rr-calendar"></i>
+            <span class="nav-texto">Eventos</span>
+        </a>
+    </div>
+
+    <div class="nav-item">
+        <a href="./filiais.html" title="Filiais">
+            <i class="fi fi-rr-building"></i>
+            <span class="nav-texto">Filiais</span>
+        </a>
+    </div>
+
+    <div class="nav-item ativo">
+        <a href="./dashboardDiretorGeral.html" title="Dashboard" aria-current="page">
+            <i class="fi fi-rr-chart-pie-alt"></i>
+            <span class="nav-texto">Dashboard</span>
+        </a>
+    </div>
+
+    <div class="nav-item">
+        <a href="./usuarios.html" title="Usuários">
+            <i class="fi fi-rr-users"></i>
+            <span class="nav-texto">Usuários</span>
+        </a>
+    </div>
+
+    <div class="nav-item">
+        <a href="./parametrizacaoNotificacoes.html" title="Notificações">
+            <i class="fi fi-rr-bell"></i>
+            <span class="nav-texto">Notificações</span>
+        </a>
+    </div>
+
+    <div class="nav-item nav-perfil">
+        <a href="./perfilUsuario.html" title="Meu perfil">
+            <i class="fi fi-rr-user"></i>
+            <span class="nav-texto">Meu perfil</span>
+        </a>
+    </div>
+
+    <div class="nav-item nav-sair">
+        <a href="../index.html" title="Sair" onclick="sessionStorage.clear()">
+            <i class="fi fi-rr-sign-out-alt"></i>
+            <span class="nav-texto">Sair</span>
+        </a>
+    </div>
+</div>
     <main class="conteudo diretor-dashboard">
         <div class="barra-relatorio">
             <button class="btn-relatorio" onclick="baixarRelatorio('diretor_geral')" id="btn-baixar-relatorio"
@@ -312,7 +343,7 @@
 
                 observadorMapa.observe(elementoMapa);
             }
-            
+
             let camadaEstados;
             let camadaMunicipios;
             let solicitacaoAtual = 0;

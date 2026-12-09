@@ -340,3 +340,50 @@
 .btn-cancelar:hover, .btn-limpar:hover {
   background-color: #d0d0d0;
 }
+
+.conteudo .btn-voltar-usuarios {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    min-height: 36px;
+    margin-bottom: 16px;
+    color: #7b1e3a;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color .2s ease;
+}
+
+.conteudo .btn-voltar-usuarios i {
+    display: inline-flex;
+    font-size: 17px;
+    transition: transform .2s ease;
+}
+
+.conteudo .btn-voltar-usuarios:hover {
+    color: #4d1226;
+}
+
+.conteudo .btn-voltar-usuarios:hover i {
+    transform: translateX(-4px);
+}
+
+.conteudo .btn-voltar-usuarios:focus-visible {
+    outline: 2px solid #7b1e3a;
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+@media (max-width: 760px) {
+    .conteudo .btn-voltar-usuarios {
+        font-size: 13px;
+        min-height: 44px;
+        margin-bottom: 12px;
+    }
+
+    .conteudo .topo-pagina {
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+}

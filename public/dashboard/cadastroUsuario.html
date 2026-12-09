@@ -17,40 +17,71 @@
 <body onload="carregarFiliais(); carregarCargos(); atualizarCampoArea()">
   <script>
     if (window.matchMedia("(max-width: 760px)").matches) {
-        document.body.classList.add("menu-fechado");
+      document.body.classList.add("menu-fechado");
     }
-</script>
+  </script>
 
-       <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
+  <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
     <i class="fi fi-rr-menu-burger"></i>
   </button>
   <div class="sidebar">
-    <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo">
+    <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo GrowthMap">
     <div class="nav-indicador" id="nav-indicador"></div>
 
     <div class="nav-item">
-      <a href="./acessoRapido.html"><i class="fi fi-rr-apps"></i></a>
+      <a href="./acessoRapido.html" title="Acesso rápido">
+        <i class="fi fi-rr-apps"></i>
+        <span class="nav-texto">Acesso rápido</span>
+      </a>
     </div>
+
     <div class="nav-item">
-      <a href="./painelEventos.html"><i class="fi fi-rr-calendar"></i></a>
+      <a href="./painelEventos.html" title="Eventos">
+        <i class="fi fi-rr-calendar"></i>
+        <span class="nav-texto">Eventos</span>
+      </a>
     </div>
+
     <div class="nav-item">
-      <a href="./filiais.html"><i class="fi fi-rr-home"></i></a>
+      <a href="./filiais.html" title="Filiais">
+        <i class="fi fi-rr-building"></i>
+        <span class="nav-texto">Filiais</span>
+      </a>
     </div>
+
     <div class="nav-item">
-      <a href="./dashboardDiretorGeral.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
+      <a href="./dashboardDiretorGeral.html" title="Dashboard">
+        <i class="fi fi-rr-chart-pie-alt"></i>
+        <span class="nav-texto">Dashboard</span>
+      </a>
     </div>
+
     <div class="nav-item ativo">
-      <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
+      <a href="./usuarios.html" title="Usuários" aria-current="true">
+        <i class="fi fi-rr-users"></i>
+        <span class="nav-texto">Usuários</span>
+      </a>
     </div>
+
     <div class="nav-item">
-        <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
+      <a href="./parametrizacaoNotificacoes.html" title="Notificações">
+        <i class="fi fi-rr-bell"></i>
+        <span class="nav-texto">Notificações</span>
+      </a>
     </div>
-    <a href="perfilUsuario.html">
-      <div class="perfil"></div>
-    </a>
-    <div class="sair">
-      <a href="../index.html" onclick="sessionStorage.clear()">Sair</a>
+
+    <div class="nav-item nav-perfil">
+      <a href="./perfilUsuario.html" title="Meu perfil">
+        <i class="fi fi-rr-user"></i>
+        <span class="nav-texto">Meu perfil</span>
+      </a>
+    </div>
+
+    <div class="nav-item nav-sair">
+      <a href="../index.html" title="Sair" onclick="sessionStorage.clear()">
+        <i class="fi fi-rr-sign-out-alt"></i>
+        <span class="nav-texto">Sair</span>
+      </a>
     </div>
   </div>
 
@@ -70,8 +101,9 @@
             <input type="email" id="p-email" required placeholder="carlos.souza@growthmap.com">
           </div>
           <div class="form-grupo">
-            <label>CPF:</label>
-            <input type="text" id="p-cpf" required placeholder="00000000000">
+            <label for="p-cpf">CPF:</label>
+            <input type="text" id="p-cpf" required inputmode="numeric" maxlength="14" placeholder="000.000.000-00"
+              oninput="mascaraCPF(this)">
           </div>
         </div>
 
@@ -117,7 +149,8 @@
     </div>
   </div>
 
-  <div id="modal-cadastro-sucesso" class="modal-sucesso" role="dialog" aria-modal="true" aria-labelledby="modal-sucesso-titulo" aria-describedby="modal-sucesso-mensagem">
+  <div id="modal-cadastro-sucesso" class="modal-sucesso" role="dialog" aria-modal="true"
+    aria-labelledby="modal-sucesso-titulo" aria-describedby="modal-sucesso-mensagem">
     <div class="modal-sucesso-conteudo">
       <h2 id="modal-sucesso-titulo">Usuário cadastrado com sucesso!</h2>
       <p id="modal-sucesso-mensagem">Cargo: <strong id="modal-sucesso-cargo"></strong></p>
@@ -155,6 +188,50 @@
         });
     }
 
+    function mascaraCPF(input) {
+      let cpf = input.value.replace(/\D/g, "");
+
+      cpf = cpf.substring(0, 11);
+
+      cpf = cpf.replace(/(\d{3})(\d)/, "$1.$2");
+      cpf = cpf.replace(/(\d{3})(\d)/, "$1.$2");
+      cpf = cpf.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+
+      input.value = cpf;
+    }
+
+    function validarCPF(cpf) {
+      cpf = cpf.replace(/\D/g, "");
+
+      if (cpf.length !== 11) {
+        return false;
+      }
+
+      if (/^(\d)\1{10}$/.test(cpf)) {
+        return false;
+      }
+
+      for (let i = 9; i < 11; i++) {
+        let soma = 0;
+
+        for (let j = 0; j < i; j++) {
+          soma += Number(cpf[j]) * (i + 1 - j);
+        }
+
+        let digito = (soma * 10) % 11;
+
+        if (digito === 10) {
+          digito = 0;
+        }
+
+        if (digito !== Number(cpf[i])) {
+          return false;
+        }
+      }
+
+      return true;
+    }
+
     function cadastrarProfessor(event) {
       event.preventDefault();
       if (!tokenGestao) {
@@ -165,6 +242,12 @@
       let nome = document.getElementById("p-nome").value;
       let email = document.getElementById("p-email").value;
       let cpf = document.getElementById("p-cpf").value.replace(/\D/g, "");
+      
+      if (!validarCPF(cpf)) {
+        alert("Por favor, informe um CPF válido.");
+        document.getElementById("p-cpf").focus();
+        return;
+      }
       let area = document.getElementById("p-area").value;
       let idUnidade = document.getElementById("p-filial").value;
       var selectCargo = document.getElementById("p-cargo");
