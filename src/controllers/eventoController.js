@@ -211,3 +211,4 @@ module.exports = {
     cadastrar,
     atualizar,
     deletar
+};
