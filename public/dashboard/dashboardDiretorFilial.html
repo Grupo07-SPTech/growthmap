@@ -11,9 +11,15 @@
   <link rel="stylesheet" href="./css/dashboardDiretorFilial.css">
   <link rel="icon" href="../assets/logo/logos-sem-fundo/logo_com_escrita_all-branco.png">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/responsividade.css">
 </head>
 
 <body>
+  <script>
+    if (window.matchMedia("(max-width: 760px)").matches) {
+        document.body.classList.add("menu-fechado");
+    }
+</script>
   <script src="/js/relatorios.js"></script>
 
        <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">

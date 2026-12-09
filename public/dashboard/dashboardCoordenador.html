@@ -13,9 +13,11 @@
     <link rel="stylesheet" href="./css/dashboardCoordenador.css">
     <link rel="icon" href="../assets/logo/logos-sem-fundo/logo_com_escrita_all-branco.png">
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <link rel="stylesheet" href="./css/responsividade.css">
 </head>
 
 <body>
+  <script>if (window.matchMedia("(max-width: 760px)").matches) document.body.classList.add("menu-fechado");</script>
     <script src="/js/relatorios.js"></script>
 
     <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
@@ -281,7 +283,7 @@
             var chartEvolucao = new ApexCharts($('chart'), {
                 series: [{ name: 'C.Natureza', data: [] }],
                 chart: {
-                    height: 260, type: 'line', zoom: { enabled: false },
+                    width: "100%", redrawOnParentResize: true, redrawOnWindowResize: true, height: 260, type: 'line', zoom: { enabled: false },
                     toolbar: { show: false }, fontFamily: 'Poppins, sans-serif'
                 },
                 colors: [COR],
@@ -319,7 +321,7 @@
             /* ── Gráfico 2: Eventos por Mês (linha) ──────────────────────── */
             var chartEventos = new ApexCharts($('chartA'), {
                 chart: {
-                    type: 'line', height: 340, zoom: { enabled: false },
+                    width: "100%", redrawOnParentResize: true, redrawOnWindowResize: true, type: 'line', height: 340, zoom: { enabled: false },
                     toolbar: { show: false }, fontFamily: 'Poppins, sans-serif'
                 },
                 series: [{ name: 'Registros', data: new Array(12).fill(0) }],
@@ -338,7 +340,7 @@
             /* ── Gráfico 3: Registros por Professor (barras) ─────────────── */
             var chartProfessores = new ApexCharts($('chartProfessores'), {
                 chart: {
-                    type: 'bar', height: 300, toolbar: { show: false },
+                    width: "100%", redrawOnParentResize: true, redrawOnWindowResize: true, type: 'bar', height: 300, toolbar: { show: false },
                     fontFamily: 'Poppins, sans-serif'
                 },
                 plotOptions: {

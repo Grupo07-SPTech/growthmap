@@ -17,44 +17,49 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="../js/controleAcesso.js"></script>
-
+    <link rel="stylesheet" href="./css/responsividade.css">
 </head>
 
 <body>
+    <script>
+        if (window.matchMedia("(max-width: 760px)").matches) {
+            document.body.classList.add("menu-fechado");
+        }
+    </script>
     <script src="/js/relatorios.js"></script>
 
-     <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
-    <i class="fi fi-rr-menu-burger"></i>
-  </button>
-  <div class="sidebar">
-    <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo">
-    <div class="nav-indicador" id="nav-indicador"></div>
+    <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
+        <i class="fi fi-rr-menu-burger"></i>
+    </button>
+    <div class="sidebar">
+        <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo">
+        <div class="nav-indicador" id="nav-indicador"></div>
 
-    <div class="nav-item">
-      <a href="./acessoRapido.html"><i class="fi fi-rr-apps"></i></a>
+        <div class="nav-item">
+            <a href="./acessoRapido.html"><i class="fi fi-rr-apps"></i></a>
+        </div>
+        <div class="nav-item">
+            <a href="./painelEventos.html"><i class="fi fi-rr-calendar"></i></a>
+        </div>
+        <div class="nav-item">
+            <a href="./filiais.html"><i class="fi fi-rr-home"></i></a>
+        </div>
+        <div class="nav-item ativo">
+            <a href="./dashboardProfessor.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
+        </div>
+        <div class="nav-item">
+            <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
+        </div>
+        <div class="nav-item">
+            <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
+        </div>
+        <a href="perfilUsuario.html">
+            <div class="perfil"></div>
+        </a>
+        <div class="sair">
+            <a href="../index.html" onclick="sessionStorage.clear()">Sair</a>
+        </div>
     </div>
-    <div class="nav-item">
-      <a href="./painelEventos.html"><i class="fi fi-rr-calendar"></i></a>
-    </div>
-    <div class="nav-item">
-      <a href="./filiais.html"><i class="fi fi-rr-home"></i></a>
-    </div>
-    <div class="nav-item ativo">
-      <a href="./dashboardProfessor.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
-    </div>
-    <div class="nav-item">
-      <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
-    </div>
-    <div class="nav-item">
-        <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
-    </div>
-    <a href="perfilUsuario.html">
-      <div class="perfil"></div>
-    </a>
-    <div class="sair">
-      <a href="../index.html" onclick="sessionStorage.clear()">Sair</a>
-    </div>
-  </div>
 
 
     <main class="main-content">
@@ -215,7 +220,11 @@
 
                 <div class="donut-container">
 
-                    <canvas id="progressChart"></canvas>
+                    <div class="donut-canvas-wrap" style="position: absolute; inset: 0;">
+
+                        <canvas id="progressChart"></canvas>
+
+                    </div>
 
                     <div class="donut-center">
 

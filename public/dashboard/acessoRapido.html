@@ -13,6 +13,11 @@
 </head>
 
 <body>
+  <script>
+    if (window.matchMedia("(max-width: 760px)").matches) {
+        document.body.classList.add("menu-fechado");
+    }
+</script>
   <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
     <i class="fi fi-rr-menu-burger"></i>
   </button>

@@ -1,0 +1,477 @@
+/* =========================================
+   RESPONSIVIDADE GERAL - GROWTH MAP
+========================================= */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+.conteudo,
+.main-content,
+.diretor-dashboard,
+.card,
+.chart-card,
+.kpi-card,
+.form-grupo,
+.filtro-grupo,
+.dash-title,
+.filter-group {
+    min-width: 0;
+}
+
+/* =========================================
+   MENU LATERAL
+========================================= */
+
+.sidebar {
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.sidebar > * {
+    flex-shrink: 0;
+}
+
+body.menu-fechado .main-content {
+    margin-left: 0;
+    width: 100%;
+}
+
+/* =========================================
+   GRÁFICOS
+========================================= */
+
+.chart-container,
+.director-chart-container,
+.donut-container {
+    position: relative;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.chart-container canvas,
+.director-chart-container canvas,
+.donut-container canvas {
+    max-width: 100%;
+}
+
+canvas[hidden] {
+    display: none !important;
+}
+
+#chart,
+#chartA,
+#chartProfessores {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* =========================================
+   TABELAS
+========================================= */
+
+.tabela-card,
+.evolution-scroll,
+.heatmap-table,
+.effort-table,
+.network-chart-scroll {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.tabela-card .tabela-dados {
+    min-width: 650px;
+}
+
+/* =========================================
+   FORMULÁRIOS E FILTROS
+========================================= */
+
+.form-grupo input:not([type="checkbox"]):not([type="radio"]),
+.form-grupo select,
+.filtro-grupo input,
+.filtro-grupo select,
+.filter-group select {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+}
+
+.info-valor,
+.nome-usuario,
+.kpi-value {
+    overflow-wrap: anywhere;
+}
+
+/* =========================================
+   TELAS COM ALTURA REDUZIDA
+========================================= */
+
+@media (max-height: 850px) {
+
+    .sidebar {
+        gap: 12px;
+    }
+
+    .sidebar .logo + .nav-indicador + .nav-item {
+        margin-top: 8px;
+    }
+}
+
+/* =========================================
+   TABLETS E NOTEBOOKS MENORES
+========================================= */
+
+@media (max-width: 1150px) {
+
+    .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .coord-grid,
+    .branch-grid,
+    .network-grid,
+    .opportunity-layout,
+    .baixo {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* =========================================
+   CELULARES
+========================================= */
+
+@media (max-width: 760px) {
+
+    body {
+        background-attachment: scroll;
+    }
+
+    /* Conteúdo principal */
+
+    body .conteudo,
+    body .main-content,
+    body .diretor-dashboard {
+        margin-left: 0;
+        width: 100%;
+        max-width: 100%;
+        padding: 72px 16px 28px;
+    }
+
+    /* Menu lateral */
+
+    .sidebar {
+        z-index: 100;
+        gap: 12px;
+    }
+
+    .btn-menu {
+        z-index: 110;
+        width: 44px;
+        height: 44px;
+        top: 12px;
+        left: 78px;
+    }
+
+    body.menu-fechado .btn-menu {
+        left: 12px;
+    }
+
+    /* Títulos */
+
+    .titulo,
+    .dash-title h1 {
+        font-size: clamp(23px, 6vw, 30px);
+        overflow-wrap: anywhere;
+    }
+
+    /* Cards */
+
+    .card,
+    .card.perfil-card,
+    .chart-card,
+    .kpi-card,
+    .dash-header {
+        padding: 16px;
+    }
+
+    .card {
+        box-shadow: 0 5px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Organização das grades */
+
+    .kpi-grid,
+    .charts-grid,
+    .charts-grid:has(#card-diagnostic[style*="display: none"]),
+    .grade,
+    .perfil-info,
+    .filtros-grid,
+    .baixo {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .grade,
+    .topo,
+    .baixo {
+        padding-right: 0;
+    }
+
+    .progress-card {
+        grid-column: auto;
+    }
+
+    /* Formulários e filtros */
+
+    .form-linha,
+    .dash-controls,
+    .dash-filters,
+    .filtros-container {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        gap: 12px;
+    }
+
+    .form-linha > *,
+    .filter-group,
+    .filtro-grupo {
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* Botões */
+
+    .form-acoes,
+    .acoes-topo,
+    .topo-pagina,
+    .modal-acoes,
+    .chart-header,
+    .view-switch {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    /* Campos de preenchimento */
+
+    .form-grupo input:not([type="checkbox"]):not([type="radio"]),
+    .form-grupo select,
+    .filter-group select,
+    .filtro-grupo input,
+    .filtro-grupo select {
+        font-size: 16px;
+    }
+
+    /* Modais */
+
+    .modal-card,
+    .modal-conteudo,
+    .modal-sucesso-conteudo,
+    .meta-modal,
+    .card-modal {
+        max-width: calc(100vw - 32px);
+        max-height: 85vh;
+        max-height: 85dvh;
+        overflow-y: auto;
+        padding: 18px;
+    }
+
+    /* Gráficos */
+
+    .diagnostic-card .chart-container,
+    .historical-card .chart-container {
+        height: 260px;
+    }
+
+    .branch-chart-container {
+        height: 285px;
+    }
+
+    /* Mapa */
+
+    .opportunity-map {
+        height: 350px;
+        min-height: 280px;
+    }
+
+    /* Calendário */
+
+    .cal-nav {
+        gap: 6px;
+    }
+
+    .cal-nav .mes {
+        min-width: 0;
+        font-size: 14px;
+    }
+
+    .cal-box {
+        padding: 10px;
+    }
+
+    .cal-box td {
+        font-size: 14px;
+        height: 40px;
+    }
+
+    .cal-box th {
+        font-size: 11px;
+    }
+
+    .cal-box td.hoje .num {
+        width: 26px;
+        height: 26px;
+    }
+
+    .evento .nome {
+        font-size: 16px;
+    }
+
+    .info-tip::after {
+        max-width: 65vw;
+    }
+
+    /* Seletor de unidades */
+
+    .seletor-btn {
+        width: 100%;
+    }
+
+    .unidades-painel {
+        left: 0;
+        right: auto;
+        max-width: 100%;
+    }
+}
+
+/* =========================================
+   ACESSO RÁPIDO - RESPONSIVIDADE
+========================================= */
+
+.busca input {
+    min-width: 0;
+    width: 100%;
+}
+
+.servico {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Tablets */
+
+@media (min-width: 761px) and (max-width: 1150px) {
+
+    .conteudo:has(.servico) {
+        padding: 64px 32px 40px;
+    }
+
+    .grade:has(.servico) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 30px;
+        padding-right: 16px;
+    }
+}
+
+/* Celulares */
+
+@media (max-width: 760px) {
+
+    .conteudo:has(#grade) {
+        margin-left: 0;
+        width: 100%;
+        padding: 76px 20px 40px;
+    }
+
+    .conteudo:has(#grade) .titulo {
+        font-size: 28px;
+        margin-bottom: 20px;
+    }
+
+    .busca {
+        width: 100%;
+        max-width: 100%;
+        margin-bottom: 28px;
+        padding: 12px 16px;
+    }
+
+    .busca input {
+        font-size: 16px;
+    }
+
+    .grade:has(.servico) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 26px;
+        padding-right: 10px;
+    }
+
+    .servico {
+        width: 100%;
+        min-height: 160px;
+        padding: 18px;
+    }
+
+    .servico-nome {
+        font-size: 18px;
+    }
+
+    .servico-desc {
+        font-size: 13px;
+    }
+
+    .servico-icone {
+        width: 44px;
+        height: 44px;
+        font-size: 20px;
+    }
+
+    .servico.vinho,
+    .servico.vinho:hover {
+        box-shadow:
+            5px 5px 0 rgba(122, 31, 61, .22),
+            10px 10px 0 rgba(122, 31, 61, .10),
+            0 8px 18px rgba(122, 31, 61, .12);
+    }
+
+    .servico.azul,
+    .servico.azul:hover {
+        box-shadow:
+            5px 5px 0 rgba(31, 31, 122, .20),
+            10px 10px 0 rgba(31, 31, 122, .09),
+            0 8px 18px rgba(31, 31, 122, .12);
+    }
+
+    .servico:hover {
+        transform: none;
+    }
+
+    .servico-seta {
+        width: 32px;
+        height: 32px;
+    }
+}
+
+
+@media (max-width: 360px) {
+
+    .conteudo:has(#grade) {
+        padding: 70px 14px 30px;
+    }
+
+    .conteudo:has(#grade) .titulo {
+        font-size: 24px;
+    }
+
+    .servico {
+        padding: 14px;
+    }
+
+    .servico-nome {
+        font-size: 16px;
+    }
+}

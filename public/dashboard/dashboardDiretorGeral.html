@@ -13,43 +13,49 @@
     <link rel="icon" href="../assets/logo/logos-sem-fundo/logo_com_escrita_all-branco.png">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
         rel="stylesheet">
+    <link rel="stylesheet" href="./css/responsividade.css">
 </head>
 
 <body>
+    <script>
+        if (window.matchMedia("(max-width: 760px)").matches) {
+            document.body.classList.add("menu-fechado");
+        }
+    </script>
     <script src="/js/relatorios.js"></script>
 
-         <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
-    <i class="fi fi-rr-menu-burger"></i>
-  </button>
-  <div class="sidebar">
-    <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo">
-    <div class="nav-indicador" id="nav-indicador"></div>
+    <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
+        <i class="fi fi-rr-menu-burger"></i>
+    </button>
+    <div class="sidebar">
+        <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo">
+        <div class="nav-indicador" id="nav-indicador"></div>
 
-    <div class="nav-item">
-      <a href="./acessoRapido.html"><i class="fi fi-rr-apps"></i></a>
+        <div class="nav-item">
+            <a href="./acessoRapido.html"><i class="fi fi-rr-apps"></i></a>
+        </div>
+        <div class="nav-item">
+            <a href="./painelEventos.html"><i class="fi fi-rr-calendar"></i></a>
+        </div>
+        <div class="nav-item">
+            <a href="./filiais.html"><i class="fi fi-rr-home"></i></a>
+        </div>
+        <div class="nav-item ativo">
+            <a href="./dashboardDiretorGeral.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
+        </div>
+        <div class="nav-item">
+            <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
+        </div>
+        <div class="nav-item">
+            <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
+        </div>
+        <a href="perfilUsuario.html">
+            <div class="perfil"></div>
+        </a>
+        <div class="sair">
+            <a href="../index.html" onclick="sessionStorage.clear()">Sair</a>
+        </div>
     </div>
-    <div class="nav-item">
-      <a href="./painelEventos.html"><i class="fi fi-rr-calendar"></i></a>
-    </div>
-    <div class="nav-item">
-      <a href="./filiais.html"><i class="fi fi-rr-home"></i></a>
-    </div>
-    <div class="nav-item ativo">
-      <a href="./dashboardDiretorGeral.html"><i class="fi fi-rr-chart-pie-alt"></i></a>
-    </div>
-    <div class="nav-item">
-      <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
-    </div>
-    <div class="nav-item">
-        <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
-    </div>
-    <a href="perfilUsuario.html">
-      <div class="perfil"></div>
-    </a>
-    <div class="sair">
-      <a href="../index.html" onclick="sessionStorage.clear()">Sair</a>
-    </div>
-  </div>
     <main class="conteudo diretor-dashboard">
         <div class="barra-relatorio">
             <button class="btn-relatorio" onclick="baixarRelatorio('diretor_geral')" id="btn-baixar-relatorio"
@@ -294,6 +300,19 @@
                 renderer: L.svg({ padding: 0.25 })
             });
 
+            if (typeof ResizeObserver !== "undefined") {
+
+                const observadorMapa = new ResizeObserver(() => {
+
+                    mapa.invalidateSize({
+                        pan: false
+                    });
+
+                });
+
+                observadorMapa.observe(elementoMapa);
+            }
+            
             let camadaEstados;
             let camadaMunicipios;
             let solicitacaoAtual = 0;

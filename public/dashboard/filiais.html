@@ -1,17 +1,26 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Growth Map | Filiais</title>
-    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
-    <link rel="stylesheet" href="./css/style.css">
-    <link rel="stylesheet" href="./css/filiais.css">
-    <link rel="icon" href="../assets/logo/logos-sem-fundo/logo_com_escrita_all-branco.png">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Growth Map | Filiais</title>
+  <link rel="stylesheet"
+    href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/filiais.css">
+  <link rel="icon" href="../assets/logo/logos-sem-fundo/logo_com_escrita_all-branco.png">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/responsividade.css">
 </head>
+
 <body onload="atualizarPagina()">
-       <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
+  <script>
+    if (window.matchMedia("(max-width: 760px)").matches) {
+        document.body.classList.add("menu-fechado");
+    }
+</script>
+  <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
     <i class="fi fi-rr-menu-burger"></i>
   </button>
   <div class="sidebar">
@@ -34,7 +43,7 @@
       <a href="./usuarios.html"><i class="fi fi-rr-users"></i></a>
     </div>
     <div class="nav-item">
-        <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
+      <a href="./parametrizacaoNotificacoes.html" aria-label="Notificações"><i class="fi fi-rr-bell"></i></a>
     </div>
     <a href="perfilUsuario.html">
       <div class="perfil"></div>
@@ -86,7 +95,7 @@
       <h2>Editar Filial</h2>
       <input type="hidden" id="edit-id">
       <input type="hidden" id="edit-ibge">
-      
+
       <div class="form-grupo">
         <label>Nome da Filial:</label>
         <input type="text" id="edit-nome" class="form-input">
@@ -130,7 +139,7 @@
       </div>
     </div>
   </div>
-    
+
   <script src="../js/menu.js"></script>
   <script>
     let listaFiliaisGlobal = [];
@@ -319,4 +328,5 @@
 
   <script src="../js/controleAcesso.js"></script>
 </body>
+
 </html>
