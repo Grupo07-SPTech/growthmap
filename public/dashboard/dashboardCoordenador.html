@@ -233,6 +233,32 @@
     <script src="../js/menu.js"></script>
     <script src="../js/modais.js"></script>
     <script>
+        // Fixtures locais para manter a dashboard demonstrável sem rotas da API.
+        const fetchOriginalDashboard = window.fetch.bind(window);
+        window.fetch = function (entrada, opcoes) {
+            const url = new URL(typeof entrada === 'string' ? entrada : entrada.url, window.location.href);
+            if (url.pathname.startsWith('/dashboardCoordenador/')) {
+                const unidadesMock = [
+                    { id: 1, id_unidade: 1, nome: 'Unidade Centro', nome_municipio: 'São Paulo', uf: 'SP', co_municipio: 3550308 },
+                    { id: 2, id_unidade: 2, nome: 'Unidade Campinas', nome_municipio: 'Campinas', uf: 'SP', co_municipio: 3509502 },
+                    { id: 3, id_unidade: 3, nome: 'Unidade Rio', nome_municipio: 'Rio de Janeiro', uf: 'RJ', co_municipio: 3304557 }
+                ];
+                const id = Number(url.pathname.split('/').pop()) || 1;
+                const unidade = unidadesMock.find(u => u.id === id) || unidadesMock[0];
+                const ano = new Date().getFullYear();
+                const dados = url.pathname.includes('/unidades/') ? unidadesMock : {
+                    unidade, areaFraca: { media_cn: 526, estado_cn: 531, media_ch: 535, estado_ch: 540, media_lc: 522, estado_lc: 526, media_mt: 518, estado_mt: 520, media_redacao: 620, estado_redacao: 628 },
+                    variacaoMedia: [{ ano: 2024, media_geral: 535 }, { ano: 2025, media_geral: 540 }], totalRegistros: 36,
+                    historico: [2022, 2023, 2024].map((a, i) => ({ ano: a, media_cn: 510 + i * 8, media_ch: 520 + i * 7, media_lc: 505 + i * 9, media_mt: 518 + i * 8, media_redacao: 590 + i * 15 })),
+                    eventosPorMes: Array.from({ length: 12 }, (_, i) => ({ mes: i + 1, registros: (i * 3 + id) % 10 + 2 })),
+                    professores: [{ nome: 'Ana Souza', registros: 12 }, { nome: 'Bruno Lima', registros: 9 }, { nome: 'Carla Mendes', registros: 7 }],
+                    atividadeRecente: [{ nome_evento: 'Plano de aula', tipo: 'Aula', area: 'Matemática', nome_professor: 'Ana Souza', data: ano + '-05-12' }, { nome_evento: 'Avaliação diagnóstica', tipo: 'Avaliação', area: 'Linguagens', nome_professor: 'Bruno Lima', data: ano + '-05-10' }],
+                    metaRegistros: 10
+                };
+                return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(dados) });
+            }
+            return fetchOriginalDashboard(entrada, opcoes);
+        };
         (function () {
             'use strict';
 

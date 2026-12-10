@@ -305,6 +305,39 @@
   <script src="../js/modais.js"></script>
 
   <script>
+      // Fixtures locais das rotas usadas pela dashboard da filial.
+      const fetchOriginalDashboard = window.fetch.bind(window);
+      window.fetch = function (entrada, opcoes) {
+        const url = new URL(typeof entrada === 'string' ? entrada : entrada.url, window.location.href);
+        if (url.pathname.startsWith('/dashboardDiretorFilial/')) {
+          const unidades = [
+            { id_unidade: 1, nome_unidade: 'Unidade Centro', id_empresa: 1, co_municipio: 3550308, nome_municipio: 'São Paulo', uf: 'SP' },
+            { id_unidade: 2, nome_unidade: 'Unidade Campinas', id_empresa: 1, co_municipio: 3509502, nome_municipio: 'Campinas', uf: 'SP' },
+            { id_unidade: 3, nome_unidade: 'Unidade Rio', id_empresa: 1, co_municipio: 3304557, nome_municipio: 'Rio de Janeiro', uf: 'RJ' }
+          ];
+          const id = Number(url.pathname.split('/').pop()) || 1;
+          const unidade = unidades.find(u => u.id_unidade === id) || unidades[0];
+          const historico = [2022, 2023, 2024].map((ano, i) => ({ id_unidade: unidade.id_unidade, nome_unidade: unidade.nome_unidade, id_empresa: 1, co_municipio: unidade.co_municipio, nome_municipio: unidade.nome_municipio, uf: unidade.uf, ano,
+            municipio_cn: 510 + i * 8, municipio_ch: 520 + i * 7, municipio_lc: 505 + i * 9, municipio_mt: 518 + i * 8, municipio_redacao: 590 + i * 15,
+            estado_cn: 515 + i * 8, estado_ch: 525 + i * 7, estado_lc: 510 + i * 9, estado_mt: 520 + i * 8, estado_redacao: 600 + i * 15, qtd_inscritos: 1200, qtd_participantes: 980 }));
+          const dadosRede = unidades.map((u, i) => ({ co_municipio: u.co_municipio, media_cn: 510 + i * 6, media_ch: 520 + i * 6, media_lc: 505 + i * 6, media_mt: 518 + i * 6, media_redacao: 590 + i * 10, qtd_participantes: 980 }));
+          const eventos = [
+            { id_evento: 1, id_usuario: 101, area: 'Matemática', data: new Date().getFullYear() + '-03-12' },
+            { id_evento: 2, id_usuario: 102, area: 'Linguagens', data: new Date().getFullYear() + '-04-08' },
+            { id_evento: 3, id_usuario: 103, area: 'Ciências da Natureza', data: new Date().getFullYear() + '-08-20' },
+            { id_evento: 4, id_usuario: 101, area: 'Matemática', data: new Date().getFullYear() + '-09-14' }
+          ];
+          let dados = [];
+          if (url.pathname.endsWith('/unidades/' + url.pathname.split('/').pop())) dados = unidades;
+          else if (url.pathname.includes('/anos/')) dados = [2024, 2023, 2022].map(ano => ({ ano }));
+          else if (url.pathname.includes('/desempenho/')) dados = historico;
+          else if (url.pathname.includes('/rede/')) dados = dadosRede;
+          else if (url.pathname.includes('/professores/')) dados = [{ area_atuacao: 'Matemática', quantidade: 3 }, { area_atuacao: 'Linguagens', quantidade: 2 }, { area_atuacao: 'Ciências da Natureza', quantidade: 2 }, { area_atuacao: 'Ciências Humanas', quantidade: 1 }, { area_atuacao: 'Redação', quantidade: 1 }];
+          else if (url.pathname.includes('/eventos/')) dados = eventos;
+          return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(dados) });
+        }
+        return fetchOriginalDashboard(entrada, opcoes);
+      };
     (function () {
       var seletorUnidade = document.getElementById("unidade");
       var seletorAno = document.getElementById("ano-enem");

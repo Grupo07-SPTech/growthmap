@@ -239,6 +239,35 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
     <script src="../js/modais.js"></script>
     <script>
+        // Fixtures locais para as rotas de dados da dashboard geral.
+        const fetchOriginalDashboard = window.fetch.bind(window);
+        window.fetch = function (entrada, opcoes) {
+            const url = new URL(typeof entrada === 'string' ? entrada : entrada.url, window.location.href);
+            if (url.pathname.startsWith('/dashboardDiretorGeral/')) {
+                const municipios = [
+                    { co_municipio: 3550308, nome_municipio: 'São Paulo', uf: 'SP', municipio_cn: 526, municipio_ch: 535, municipio_lc: 522, municipio_mt: 534, municipio_redacao: 620, estado_cn: 531, estado_ch: 540, estado_lc: 526, estado_mt: 538, estado_redacao: 628, qtd_participantes: 980 },
+                    { co_municipio: 3509502, nome_municipio: 'Campinas', uf: 'SP', municipio_cn: 518, municipio_ch: 527, municipio_lc: 514, municipio_mt: 526, municipio_redacao: 605, estado_cn: 531, estado_ch: 540, estado_lc: 526, estado_mt: 538, estado_redacao: 628, qtd_participantes: 720 },
+                    { co_municipio: 3304557, nome_municipio: 'Rio de Janeiro', uf: 'RJ', municipio_cn: 511, municipio_ch: 520, municipio_lc: 507, municipio_mt: 519, municipio_redacao: 598, estado_cn: 519, estado_ch: 529, estado_lc: 514, estado_mt: 526, estado_redacao: 619, qtd_participantes: 860 }
+                ];
+                const unidades = [
+                    { id_unidade: 1, nome_unidade: 'Unidade Centro', co_municipio: 3550308, nome_municipio: 'São Paulo', uf: 'SP', id_usuario: 101, area_atuacao: 'Matemática' },
+                    { id_unidade: 1, nome_unidade: 'Unidade Centro', co_municipio: 3550308, nome_municipio: 'São Paulo', uf: 'SP', id_usuario: 102, area_atuacao: 'Linguagens' },
+                    { id_unidade: 2, nome_unidade: 'Unidade Campinas', co_municipio: 3509502, nome_municipio: 'Campinas', uf: 'SP', id_usuario: 201, area_atuacao: 'Ciências da Natureza' },
+                    { id_unidade: 3, nome_unidade: 'Unidade Rio', co_municipio: 3304557, nome_municipio: 'Rio de Janeiro', uf: 'RJ', id_usuario: 301, area_atuacao: 'Redação' }
+                ];
+                let dados;
+                if (url.pathname.includes('/anos/')) dados = [2024, 2023, 2022];
+                else if (url.pathname.includes('/mapa/')) dados = { ano: Number(url.pathname.split('/').pop()), municipios: municipios.map(m => ({ codigoIbge: String(m.co_municipio), municipio: m.nome_municipio, uf: m.uf, mediaEnem: 530, mediaEstadualEnem: 535 })) };
+                else {
+                    const ano = Number(url.searchParams.get('ano')) || 2024;
+                    const semestre = Number(url.searchParams.get('semestre')) || 1;
+                    dados = { ano, anoPlanejamento: Number(url.searchParams.get('anoPlanejamento')) || new Date().getFullYear(), semestre, municipios, unidades,
+                        eventos: [{ id_unidade: 1, id_evento: 1, area: 'Matemática', data: ano + (semestre === 1 ? '-03-15' : '-08-15'), feita: 1 }, { id_unidade: 2, id_evento: 2, area: 'Ciências da Natureza', data: ano + (semestre === 1 ? '-04-20' : '-09-20'), feita: 1 }] };
+                }
+                return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(dados) });
+            }
+            return fetchOriginalDashboard(entrada, opcoes);
+        };
         function plotarGraficoAreas() {
             const areas = ["Linguagens", "Humanas", "Natureza", "Matemática", "Redação"];
             new Chart(document.getElementById("graficoAreasEnem"), {

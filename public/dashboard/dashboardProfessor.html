@@ -298,6 +298,33 @@
     <script src="../js/modais.js"></script>
 
     <script>
+        // Dados demonstrativos locais: a dashboard não consulta mais as rotas da API.
+        const fetchOriginalDashboard = window.fetch.bind(window);
+        window.fetch = function (entrada, opcoes) {
+            const url = new URL(typeof entrada === "string" ? entrada : entrada.url, window.location.href);
+            if (url.pathname.startsWith("/dashboardProfessor/")) {
+                const anos = [2022, 2023, 2024];
+                const historico = anos.map((ano, i) => ({ ano,
+                    municipio_mt: [518, 526, 534][i], estado_mt: [520, 530, 538][i],
+                    municipio_lc: [505, 514, 522][i], estado_lc: [510, 518, 526][i],
+                    municipio_ch: [520, 527, 535][i], estado_ch: [525, 532, 540][i],
+                    municipio_cn: [510, 518, 526][i], estado_cn: [515, 523, 531][i],
+                    municipio_redacao: [590, 605, 620][i], estado_redacao: [600, 615, 628][i],
+                    taxa_abstencao_dia1: 18.2, taxa_abstencao_dia2: 21.4,
+                    media_comp1: 150, media_comp2: 145, media_comp3: 138, media_comp4: 152, media_comp5: 155
+                }));
+                let dados;
+                if (url.pathname.includes("/municipios/")) {
+                    const uf = decodeURIComponent(url.pathname.split("/").pop()).toUpperCase();
+                    const porUf = { SP: [{ co_municipio: 3550308, nome_municipio: "São Paulo", uf: "SP" }, { co_municipio: 3509502, nome_municipio: "Campinas", uf: "SP" }], RJ: [{ co_municipio: 3304557, nome_municipio: "Rio de Janeiro", uf: "RJ" }] };
+                    dados = { municipios: porUf[uf] || [], restricao: null };
+                } else {
+                    dados = { historico, planejamento: { cadastrados: 7, concluidos: 5, meta: 10 } };
+                }
+                return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(dados) });
+            }
+            return fetchOriginalDashboard(entrada, opcoes);
+        };
 
         const municipiosPorEstado = {
             SP: [
