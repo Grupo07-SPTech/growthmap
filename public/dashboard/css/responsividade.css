@@ -34,9 +34,18 @@
     flex-shrink: 0;
 }
 
-body.menu-fechado .main-content {
-    margin-left: 0;
-    width: 100%;
+@media (min-width: 761px) {
+    body.menu-fechado .main-content {
+        margin-left: var(--sidebar-recolhida, 80px);
+        width: calc(100% - var(--sidebar-recolhida, 80px));
+    }
+}
+
+@media (max-width: 760px) {
+    body.menu-fechado .main-content {
+        margin-left: 0;
+        width: 100%;
+    }
 }
 
 /* =========================================
@@ -112,7 +121,6 @@ canvas[hidden] {
 ========================================= */
 
 @media (max-height: 850px) {
-
     .sidebar {
         gap: 12px;
     }
@@ -127,7 +135,6 @@ canvas[hidden] {
 ========================================= */
 
 @media (max-width: 1150px) {
-
     .kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -146,12 +153,9 @@ canvas[hidden] {
 ========================================= */
 
 @media (max-width: 760px) {
-
     body {
         background-attachment: scroll;
     }
-
-    /* Conteúdo principal */
 
     body .conteudo,
     body .main-content,
@@ -161,8 +165,6 @@ canvas[hidden] {
         max-width: 100%;
         padding: 72px 16px 28px;
     }
-
-    /* Menu lateral */
 
     .sidebar {
         z-index: 100;
@@ -181,15 +183,11 @@ canvas[hidden] {
         left: 12px;
     }
 
-    /* Títulos */
-
     .titulo,
     .dash-title h1 {
         font-size: clamp(23px, 6vw, 30px);
         overflow-wrap: anywhere;
     }
-
-    /* Cards */
 
     .card,
     .card.perfil-card,
@@ -202,8 +200,6 @@ canvas[hidden] {
     .card {
         box-shadow: 0 5px 18px rgba(0, 0, 0, 0.08);
     }
-
-    /* Organização das grades */
 
     .kpi-grid,
     .charts-grid,
@@ -226,8 +222,6 @@ canvas[hidden] {
         grid-column: auto;
     }
 
-    /* Formulários e filtros */
-
     .form-linha,
     .dash-controls,
     .dash-filters,
@@ -245,8 +239,6 @@ canvas[hidden] {
         min-width: 0;
     }
 
-    /* Botões */
-
     .form-acoes,
     .acoes-topo,
     .topo-pagina,
@@ -257,8 +249,6 @@ canvas[hidden] {
         gap: 10px;
     }
 
-    /* Campos de preenchimento */
-
     .form-grupo input:not([type="checkbox"]):not([type="radio"]),
     .form-grupo select,
     .filter-group select,
@@ -266,8 +256,6 @@ canvas[hidden] {
     .filtro-grupo select {
         font-size: 16px;
     }
-
-    /* Modais */
 
     .modal-card,
     .modal-conteudo,
@@ -281,8 +269,6 @@ canvas[hidden] {
         padding: 18px;
     }
 
-    /* Gráficos */
-
     .diagnostic-card .chart-container,
     .historical-card .chart-container {
         height: 260px;
@@ -292,14 +278,10 @@ canvas[hidden] {
         height: 285px;
     }
 
-    /* Mapa */
-
     .opportunity-map {
         height: 350px;
         min-height: 280px;
     }
-
-    /* Calendário */
 
     .cal-nav {
         gap: 6px;
@@ -336,8 +318,6 @@ canvas[hidden] {
         max-width: 65vw;
     }
 
-    /* Seletor de unidades */
-
     .seletor-btn {
         width: 100%;
     }
@@ -363,10 +343,7 @@ canvas[hidden] {
     overflow-wrap: anywhere;
 }
 
-/* Tablets */
-
 @media (min-width: 761px) and (max-width: 1150px) {
-
     .conteudo:has(.servico) {
         padding: 64px 32px 40px;
     }
@@ -378,10 +355,7 @@ canvas[hidden] {
     }
 }
 
-/* Celulares */
-
 @media (max-width: 760px) {
-
     .conteudo:has(#grade) {
         margin-left: 0;
         width: 100%;
@@ -456,9 +430,7 @@ canvas[hidden] {
     }
 }
 
-
 @media (max-width: 360px) {
-
     .conteudo:has(#grade) {
         padding: 70px 14px 30px;
     }

@@ -31,66 +31,68 @@
     <button class="btn-menu" id="btn-menu" aria-label="Abrir ou fechar menu">
         <i class="fi fi-rr-menu-burger"></i>
     </button>
+
     <div class="sidebar">
-    <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo GrowthMap">
-    <div class="nav-indicador" id="nav-indicador"></div>
+        <img class="logo" src="../assets/logo/logos-sem-fundo/logo_com_escrita_vermelho.png" alt="Logo GrowthMap">
+        <div class="nav-indicador" id="nav-indicador"></div>
 
-    <div class="nav-item">
-        <a href="./acessoRapido.html" title="Acesso rápido">
-            <i class="fi fi-rr-apps"></i>
-            <span class="nav-texto">Acesso rápido</span>
-        </a>
+        <div class="nav-item">
+            <a href="./acessoRapido.html" title="Acesso rápido">
+                <i class="fi fi-rr-apps"></i>
+                <span class="nav-texto">Acesso rápido</span>
+            </a>
+        </div>
+
+        <div class="nav-item">
+            <a href="./painelEventos.html" title="Eventos">
+                <i class="fi fi-rr-calendar"></i>
+                <span class="nav-texto">Eventos</span>
+            </a>
+        </div>
+
+        <div class="nav-item">
+            <a href="./filiais.html" title="Filiais">
+                <i class="fi fi-rr-building"></i>
+                <span class="nav-texto">Filiais</span>
+            </a>
+        </div>
+
+        <div class="nav-item ativo">
+            <a href="./dashboardProfessor.html" title="Dashboard" aria-current="page">
+                <i class="fi fi-rr-chart-pie-alt"></i>
+                <span class="nav-texto">Dashboard</span>
+            </a>
+        </div>
+
+        <div class="nav-item">
+            <a href="./usuarios.html" title="Usuários">
+                <i class="fi fi-rr-users"></i>
+                <span class="nav-texto">Usuários</span>
+            </a>
+        </div>
+
+        <div class="nav-item">
+            <a href="./parametrizacaoNotificacoes.html" title="Notificações">
+                <i class="fi fi-rr-bell"></i>
+                <span class="nav-texto">Notificações</span>
+            </a>
+        </div>
+
+        <div class="nav-item nav-perfil">
+            <a href="./perfilUsuario.html" title="Meu perfil">
+                <i class="fi fi-rr-user"></i>
+                <span class="nav-texto">Meu perfil</span>
+            </a>
+        </div>
+
+        <div class="nav-item nav-sair">
+            <a href="../index.html" title="Sair" onclick="sessionStorage.clear()">
+                <i class="fi fi-rr-sign-out-alt"></i>
+                <span class="nav-texto">Sair</span>
+            </a>
+        </div>
     </div>
 
-    <div class="nav-item">
-        <a href="./painelEventos.html" title="Eventos">
-            <i class="fi fi-rr-calendar"></i>
-            <span class="nav-texto">Eventos</span>
-        </a>
-    </div>
-
-    <div class="nav-item">
-        <a href="./filiais.html" title="Filiais">
-            <i class="fi fi-rr-building"></i>
-            <span class="nav-texto">Filiais</span>
-        </a>
-    </div>
-
-    <div class="nav-item ativo">
-        <a href="./dashboardProfessor.html" title="Dashboard" aria-current="page">
-            <i class="fi fi-rr-chart-pie-alt"></i>
-            <span class="nav-texto">Dashboard</span>
-        </a>
-    </div>
-
-    <div class="nav-item">
-        <a href="./usuarios.html" title="Usuários">
-            <i class="fi fi-rr-users"></i>
-            <span class="nav-texto">Usuários</span>
-        </a>
-    </div>
-
-    <div class="nav-item">
-        <a href="./parametrizacaoNotificacoes.html" title="Notificações">
-            <i class="fi fi-rr-bell"></i>
-            <span class="nav-texto">Notificações</span>
-        </a>
-    </div>
-
-    <div class="nav-item nav-perfil">
-        <a href="./perfilUsuario.html" title="Meu perfil">
-            <i class="fi fi-rr-user"></i>
-            <span class="nav-texto">Meu perfil</span>
-        </a>
-    </div>
-
-    <div class="nav-item nav-sair">
-        <a href="../index.html" title="Sair" onclick="sessionStorage.clear()">
-            <i class="fi fi-rr-sign-out-alt"></i>
-            <span class="nav-texto">Sair</span>
-        </a>
-    </div>
-</div>
     <main class="main-content">
 
         <div class="barra-relatorio">
@@ -110,30 +112,22 @@
             <div class="dash-filters">
 
                 <div class="filter-group">
-
                     <label for="select-estado">Estado (UF)</label>
-
                     <select id="select-estado">
                         <option value="SP" selected>São Paulo (SP)</option>
                         <option value="RJ">Rio de Janeiro (RJ)</option>
                         <option value="MG">Minas Gerais (MG)</option>
                         <option value="PR">Paraná (PR)</option>
                     </select>
-
                 </div>
 
                 <div class="filter-group">
-
                     <label for="select-municipio">Município</label>
-
                     <select id="select-municipio"></select>
-
                 </div>
 
                 <div class="filter-group filter-area">
-
                     <label for="select-area">Área do Conhecimento</label>
-
                     <select id="select-area">
                         <option value="matematica">Matemática</option>
                         <option value="linguagens">Linguagens</option>
@@ -141,202 +135,133 @@
                         <option value="natureza">Ciências da Natureza</option>
                         <option value="redacao">Redação</option>
                     </select>
-
                 </div>
 
             </div>
 
         </header>
 
-
         <section class="kpi-grid">
 
             <div class="kpi-card">
-
                 <span class="info-tip" tabindex="0"
                     data-tip="Média do município na área selecionada no ano mais recente, comparada à média estadual.">?</span>
-
                 <span class="kpi-title">MÉDIA DE DESEMPENHO</span>
-
                 <span class="kpi-value" id="kpi-media">512,0 pts</span>
-
                 <span class="kpi-footer" id="kpi-media-footer">
                     Média estadual: 554,0 pts
                 </span>
-
             </div>
 
-
             <div class="kpi-card warning">
-
                 <span class="info-tip" tabindex="0"
                     data-tip="Percentual de candidatos ausentes na prova do dia correspondente à área (Dia 1 ou Dia 2).">?</span>
-
                 <span class="kpi-title">TAXA DE ABSTENÇÃO</span>
-
                 <span class="kpi-value" id="kpi-abstencao">24,5%</span>
-
                 <span class="kpi-footer" id="kpi-abstencao-footer">
                     Abstenção do Dia 2 de aplicação
                 </span>
-
             </div>
 
-
             <div class="kpi-card">
-
                 <span class="info-tip" tabindex="0"
                     data-tip="Variação percentual da média do município entre o primeiro e o último ano disponível.">?</span>
-
                 <span class="kpi-title" id="titulo-evolucao">
                     EVOLUÇÃO PLURIANUAL DA MÉDIA GERAL DE MATEMÁTICA
                 </span>
-
                 <span class="kpi-value" id="kpi-evolucao">+4,2%</span>
-
                 <span class="kpi-footer" id="kpi-evolucao-footer">
                     Comparação entre 2022 e 2024
                 </span>
-
             </div>
 
-
             <div class="kpi-card" id="card-diferencial">
-
                 <span class="info-tip" tabindex="0"
                     data-tip="Diferença percentual entre a média do município e a média do estado.">?</span>
-
                 <span class="kpi-title">DIFERENCIAL REGIONAL</span>
-
                 <span class="kpi-value" id="kpi-diferencial">-7,6%</span>
-
                 <span class="kpi-footer" id="kpi-diferencial-footer">
                     Em relação à média estadual
                 </span>
-
             </div>
 
-
             <div class="kpi-card danger" id="card-gargalo-redacao" style="display: none;">
-
                 <span class="info-tip" tabindex="0"
                     data-tip="Competência da redação com a menor pontuação média no município.">?</span>
-
                 <span class="kpi-title">GARGALO NA REDAÇÃO</span>
-
                 <span class="kpi-value" id="kpi-gargalo-valor">Competência 3</span>
-
                 <span class="kpi-footer" id="kpi-gargalo-footer">Argumentação (110,0 pts)</span>
-
             </div>
 
         </section>
 
-
         <section class="charts-grid">
 
             <div class="chart-card progress-card">
-
                 <span class="info-tip" tabindex="0" data-tip="Eventos cadastrados em relação à meta do mês.">?</span>
-
                 <div class="chart-header">
-
                     <h3>Progresso do Planejamento</h3>
-
                     <p>Eventos cadastrados em relação à meta do mês</p>
-
                 </div>
 
                 <div class="donut-container">
-
                     <div class="donut-canvas-wrap" style="position: absolute; inset: 0;">
-
                         <canvas id="progressChart"></canvas>
-
                     </div>
-
                     <div class="donut-center">
-
                         <span id="progress-percent">40%</span>
-
                         <small>Concluído</small>
-
                     </div>
-
                 </div>
 
                 <div class="progress-info">
-
                     <strong id="progress-absolute">
                         4 de 10 eventos cadastrados
                     </strong>
-
                     <span>Meta de eventos para o período</span>
-
                 </div>
-
             </div>
 
-
             <div class="chart-card diagnostic-card" id="card-diagnostic">
-
                 <span class="info-tip" tabindex="0"
                     data-tip="Pontuação média por competência da redação (0 a 200). A competência mais baixa aparece em vermelho.">?</span>
-
                 <div class="chart-header">
-
                     <h3 id="diagnostic-title">
                         Desempenho por Competência da Redação
                     </h3>
-
                     <p id="diagnostic-subtitle">
                         Pontuação média dos alunos (0 a 200 pontos por competência)
                     </p>
-
                 </div>
 
                 <div class="chart-container">
-
                     <canvas id="diagnosticChart"></canvas>
-
                 </div>
-
             </div>
 
-
             <div class="chart-card historical-card">
-
                 <span class="info-tip" tabindex="0"
                     data-tip="Compara a média do município com a do estado ao longo dos anos na área selecionada.">?</span>
-
                 <div class="chart-header">
-
                     <h3>Desempenho Estado vs. Município</h3>
-
                     <p id="historical-subtitle">
                         Evolução da média nos últimos três anos
                     </p>
-
                 </div>
 
                 <div class="chart-container">
-
                     <canvas id="historicalChart"></canvas>
-
                 </div>
-
             </div>
 
         </section>
 
     </main>
 
-
     <script src="../js/menu.js"></script>
     <script src="../js/modais.js"></script>
 
     <script>
-
         const municipiosPorEstado = {
             SP: [
                 { value: "3528502", text: "Mairiporã" },
@@ -408,7 +333,6 @@
             { titulo: "Competência 4", descricao: "Coesão textual" },
             { titulo: "Competência 5", descricao: "Proposta de intervenção" }
         ];
-
 
         const progressChart = new Chart(
             document.getElementById("progressChart").getContext("2d"),
@@ -505,7 +429,6 @@
                 }
             }
         );
-
 
         function formatarPtBr(valor, casas = 1) {
             return Number(valor).toFixed(casas).replace(".", ",");
@@ -825,7 +748,6 @@
         window.onload = function () {
             carregarMunicipios();
         };
-
     </script>
 </body>
 
